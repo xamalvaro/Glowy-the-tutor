@@ -1,0 +1,37 @@
+/* Ticket 22: "I hear you" pill and the "You said" chip. */
+.heard {
+  margin: 6px auto 0;
+  max-width: 100%;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ffffff1f;
+  color: #fff;
+  font:
+    600 17px var(--font-reading, var(--font-display)),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.status.hearing {
+  background: var(--teal);
+}
+/* While she speaks the bars rise and fall with her mic level instead of the idle wave. */
+.status.hearing .wave b {
+  animation: none;
+  height: calc(6px + 14px * var(--mic, 0));
+  transition: height 0.06s linear;
+}
+.status.hearing .wave b:nth-child(2) {
+  height: calc(6px + 14px * var(--mic, 0) * 0.8);
+}
+.status.hearing .wave b:nth-child(3) {
+  height: calc(6px + 14px * var(--mic, 0) * 0.9);
+}
+.status.hearing .wave b:nth-child(4) {
+  height: calc(6px + 14px * var(--mic, 0) * 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .status.hearing .wave b {
+    transition: none;
+  }
+}

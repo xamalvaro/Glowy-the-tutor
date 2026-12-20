@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glowy lesson screen mockup</title>
+<meta name="claude:search" content="A mockup of the Glowy voice tutor app screens in two art directions: a concert stage where an LED screen shows the lesson and a crowd of lightsticks lights up with each right answer, and a dance practice room where a mirror shows the lesson and numbered floor marks light up. Start, lesson and end screens on a phone and a laptop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --plum:#2a1630; --deep:#170c1b; --led:#3b2147; --coral:#ff5a6e; --teal:#33c2bd; --sun:#ffd23f;
+  --paper:#fff8ec; --ink:#22141c; --soft:#e8d6df; --help:#7fb0e8;
+  --wall:#f7ecef; --mirror:#e3f1f2; --wood:#e2b07f; --wood2:#c98e5c;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff7f3;color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,sans-serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)} h2{font-size:clamp(26px,3.4vw,38px)} h3{font-size:20px}
+p{max-width:70ch;margin:0 0 1em}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1300px;margin:0 auto}
+header.band{background:var(--plum);color:#fbeff4}
+header p{color:var(--soft)}
+.ask{background:var(--sun);color:var(--ink);border-radius:14px;padding:14px 18px;max-width:70ch}
+.sys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw div{width:96px;font-size:13px;line-height:1.3}
+.sw i{display:block;height:44px;border-radius:10px;border:1px solid #0002;margin-bottom:4px}
+.dir{border-top:1px solid #efdcd6}
+.dir.a{background:#f9eef3}
+.pitch{font-size:19px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,28px);align-items:start;margin-top:18px}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:15px;color:#5b4752;margin-top:8px}
+.frame{width:100%;position:relative;overflow:hidden;border-radius:clamp(14px,2vw,28px);box-shadow:0 0 0 8px #22141c,0 18px 40px -18px #22141c88;background:#000}
+.frame.phone{aspect-ratio:390/800;max-width:360px;margin:8px auto 0}
+.frame.laptop{aspect-ratio:1280/800;margin-top:26px;border-radius:14px}
+.screen{position:absolute;top:0;left:0;transform-origin:0 0;overflow:hidden;display:flex;flex-direction:column}
+.phone .screen{width:390px;height:800px}
+.laptop .screen{width:1280px;height:800px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.notes div{background:#fff;border:1px solid #efdcd6;border-radius:16px;padding:14px 16px;font-size:16px}
+
+/* shared screen parts */
+.scr{font-family:"Atkinson Hyperlegible",sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 18px 0;gap:10px}
+.chip{font:600 17px Fredoka,sans-serif;border-radius:999px;padding:8px 16px;white-space:nowrap}
+.helpbtn{font:600 17px Fredoka,sans-serif;background:var(--help);color:#10243a;border-radius:999px;padding:10px 16px;border:0;white-space:nowrap}
+.btn{font:600 22px Fredoka,sans-serif;border:0;border-radius:999px;padding:16px 26px;min-height:60px;cursor:pointer}
+.btn.go{background:var(--coral);color:#2a0d16;font-size:28px;padding:20px 40px}
+.btn.ghost{background:transparent;border:3px solid currentColor;color:inherit}
+.ctrls{display:flex;gap:12px;justify-content:center;padding:0 18px 18px}
+.ctrls .btn{font-size:19px;padding:12px 20px;min-height:52px}
+.glowy{display:block;height:auto}
+.mouth{transform-box:fill-box;transform-origin:center}
+.talking .mouth{animation:talk .17s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scaleY(.3)}to{transform:scaleY(1.3)}}
+@media (prefers-reduced-motion:reduce){.talking .mouth{animation-duration:.6s}}
+.status{display:flex;align-items:center;gap:10px;font:600 20px Fredoka,sans-serif;border-radius:999px;padding:10px 18px;margin:0 auto}
+.wave{display:flex;gap:4px;align-items:center;height:22px}
+.wave b{width:5px;border-radius:3px;background:currentColor;animation:wv .5s ease-in-out infinite alternate}
+.wave b:nth-child(2){animation-delay:.12s}.wave b:nth-child(3){animation-delay:.24s}.wave b:nth-child(4){animation-delay:.36s}
+@keyframes wv{from{height:6px}to{height:22px}}
+.caption{font-size:24px;line-height:1.45;letter-spacing:.02em;word-spacing:.12em}
+/* the reading card: warm paper, no glare, big spaced letters */
+.card{background:var(--paper);color:var(--ink);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.letters{display:flex;gap:10px}
+.letters span{font:700 64px/1 "Atkinson Hyperlegible",sans-serif;width:68px;text-align:center;padding:10px 0 16px;border-radius:14px;background:#fff;border:3px solid #e9dccc;position:relative}
+.letters span.on{border-color:var(--teal);background:#e4f7f6}
+.letters span::after{content:"";position:absolute;left:50%;bottom:-22px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#d8c9b8}
+.letters span.on::after{background:var(--teal)}
+.cardlabel{font:600 18px Fredoka,sans-serif;color:#7a6a5c}
+.sum{font:700 64px/1 "Atkinson Hyperlegible",sans-serif;letter-spacing:.04em}
+.sum em{font-style:normal;color:var(--coral)}
+
+/* Direction A: stage */
+.A{background:radial-gradient(120% 70% at 50% 0%,#4a2554 0%,var(--plum) 45%,var(--deep) 100%);color:#fbeff4}
+.A .chip{background:#ffffff18;color:#fbeff4}
+.A .spot{position:absolute;inset:0;background:conic-gradient(from 180deg at 50% -10%,transparent 165deg,#ffe98a22 175deg,#ffe98a33 180deg,#ffe98a22 185deg,transparent 195deg);pointer-events:none}
+.led{background:var(--led);border-radius:24px;padding:12px;box-shadow:0 0 0 3px #ffffff14 inset,0 0 40px -6px #ff5a6e55}
+.led .card{height:100%}
+.crowd{display:flex;justify-content:center;gap:12px;padding:6px 0 0}
+.crowd svg{width:22px;height:54px}
+.riser{height:16px;background:linear-gradient(#5a2f63,#3b1f43);border-radius:50%/100% 100% 0 0;margin:-10px 40px 0}
+
+/* Direction B: practice room */
+.B{background:linear-gradient(var(--wall) 0 72%,var(--wood) 72% 100%);color:var(--ink)}
+.B .chip{background:#fff;color:var(--ink);border:2px solid #ead6dd}
+.B .barre{height:8px;background:#c98e5c;border-radius:4px;margin:0 18px}
+.mirror{background:linear-gradient(135deg,#eef8f9,#d3e9ec);border:10px solid #fff;outline:3px solid #ead6dd;border-radius:20px;padding:10px;position:relative}
+.mirror::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,#ffffff99 38%,transparent 46%);border-radius:10px;pointer-events:none}
+.mirror .card{height:100%;position:relative;z-index:1}
+.bubble{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:12px 18px;position:relative}
+.bubble::before{content:"";position:absolute;left:-14px;top:24px;border:10px solid transparent;border-right-color:var(--ink)}
+.floor{display:flex;justify-content:center;gap:10px}
+.floor span{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font:600 18px Fredoka,sans-serif;background:#00000014;color:#7a4f2c;border:2px dashed #a8754a}
+.floor span.on{background:var(--sun);border:2px solid #e8b51f;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Glowy's lesson screens: two directions</h1>
+<p>What it is: the screens your sister sees while she talks with Glowy, on her Android phone and her MacBook in Chrome. She mostly listens and talks, so the screen has three jobs: show Glowy reacting, show the one word or problem they're working on in big clear type, and make progress feel like a show.</p>
+<div class="ask"><b>Pick one:</b> A (concert stage) or B (dance practice room). You can also mix them, for example "A, but with B's speech bubble." These are mockups, so nothing is built yet.</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Shared design system</h2>
+<div class="sys">
+<div>
+<h3>Palette</h3>
+<div class="sw">
+<div><i style="background:#2a1630"></i>Stage plum: the world (A)</div>
+<div><i style="background:#f7ecef"></i>Studio wall: the world (B)</div>
+<div><i style="background:#fff8ec"></i>Paper: every word and number sits on this</div>
+<div><i style="background:#22141c"></i>Ink: all reading text</div>
+<div><i style="background:#ff5a6e"></i>Coral: Start, and the part to look at</div>
+<div><i style="background:#33c2bd"></i>Teal: her turn, listening</div>
+<div><i style="background:#ffd23f"></i>Sun: progress and wins</div>
+<div><i style="background:#7fb0e8"></i>Calm blue: help button only</div>
+</div>
+</div>
+<div>
+<h3>Type and rules for her</h3>
+<p style="font-size:16px"><b style="font-family:Fredoka">Fredoka</b> for buttons and headings. <b>Atkinson Hyperlegible</b> for everything she reads, made for low-vision and easy-to-tell-apart letters (b, d, p, q). Lesson words are 64 to 76px on warm paper with no glare, with extra letter spacing, no italics, and one thing on screen at a time. Captions show what Glowy says, so she can listen and read along.</p>
+</div>
+<div>
+<h3>Shape and motion</h3>
+<p style="font-size:16px">Round, soft shapes that glow like a lightstick. Springy motion only when something happens: a right answer lights one more progress mark, Glowy changes face, and a big win plays Encore. While she thinks, nothing moves except Glowy's gentle breathing, so she isn't distracted.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band dir a"><div class="wrap">
+<h2>A. Concert stage</h2>
+<p class="pitch">Glowy performs on stage, the lesson is on the giant LED screen behind him, and every right answer lights one more lightstick in the crowd until the whole crowd glows.</p>
+<div class="row">
+<div><div class="frame phone"><div class="screen scr A" id="a1"></div></div><p class="cap"><b>Start.</b> She picks today's outfit and presses one big button. The AI notice is always on this screen.</p></div>
+<div><div class="frame phone"><div class="screen scr A" id="a2"></div></div><p class="cap"><b>Reading lesson, her turn.</b> Glowy is listening and the teal pill shows the mic is on. A dot lights under each sound she says.</p></div>
+<div><div class="frame phone"><div class="screen scr A" id="a3"></div></div><p class="cap"><b>End.</b> The crowd is fully lit, Glowy is in Encore, and she gets one specific, honest win.</p></div>
+</div>
+<div class="frame laptop"><div class="screen scr A" id="a4"></div></div>
+<p class="cap"><b>MacBook, math lesson, Glowy talking.</b> Glowy stands on the left, and the number line shows make-ten as two hops: 8 + 2 = 10, then 3 more.</p>
+</div></section>
+
+<section class="band dir"><div class="wrap">
+<h2>B. Dance practice room</h2>
+<p class="pitch">It's practice before the show: the lesson is on the studio mirror, Glowy talks in a speech bubble, and the numbered floor marks light up like learning choreography, "five, six, seven, eight".</p>
+<div class="row">
+<div><div class="frame phone"><div class="screen scr B" id="b1"></div></div><p class="cap"><b>Start.</b> It's brighter and calmer than A, like daytime in the studio.</p></div>
+<div><div class="frame phone"><div class="screen scr B" id="b2"></div></div><p class="cap"><b>Reading lesson, her turn.</b> The speech bubble keeps Glowy's words next to him.</p></div>
+<div><div class="frame phone"><div class="screen scr B" id="b3"></div></div><p class="cap"><b>End.</b> All eight floor marks are lit: routine learned.</p></div>
+</div>
+<div class="frame laptop"><div class="screen scr B" id="b4"></div></div>
+<p class="cap"><b>MacBook, math lesson, Glowy talking.</b></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The same in both</h2>
+<div class="notes">
+<div><b>Need help now?</b> is always top right, in calm blue. It opens crisis lines: 988, text HOME to 741741, Childhelp and 911.</div>
+<div><b>Say it again</b> replays Glowy's last sentence, so she never has to ask twice or feel slow.</div>
+<div><b>Pause</b> freezes the timer and the mic. <b>End</b> asks once ("Finish for today?") so a mis-tap doesn't drop her out.</div>
+<div><b>Minutes left</b> shows as a calm chip, never a ticking clock. Glowy gives the 2-minute warning out loud.</div>
+<div><b>Her turn vs Glowy's turn</b> is always clear: a teal "I'm listening" pill when the mic is open, and Glowy's moving mouth plus a caption when he talks.</div>
+<div><b>Serious moments</b> switch Glowy to the gentle face and stage outfit, dim the progress, and bring the help button forward.</div>
+</div>
+</div></section>
+
+<script src="glowy.js"></script>
+<script>
+const G = (face, outfit, w, talking) => `<svg class="glowy${talking ? ' talking' : ''}" viewBox="0 0 240 300" style="width:${w}px" aria-hidden="true">${glowySvg(face, outfit)}</svg>`;
+const stick = on => `<svg viewBox="0 0 22 54" aria-hidden="true"><circle cx="11" cy="12" r="10" fill="${on ? '#ffd23f' : '#ffffff22'}"/>${on ? '<circle cx="11" cy="12" r="15" fill="#ffd23f33"/>' : ''}<rect x="8" y="22" width="6" height="30" rx="3" fill="${on ? '#6b4a75' : '#ffffff22'}"/></svg>`;
+const crowd = n => `<div class="crowd" role="img" aria-label="${n} of 8 right">${[...Array(8)].map((_, i) => stick(i < n)).join('')}</div>`;
+const floor = n => `<div class="floor" role="img" aria-label="${n} of 8 right">${[...Array(8)].map((_, i) => `<span class="${i < n ? 'on' : ''}">${i + 1}</span>`).join('')}</div>`;
+const listen = (bg, fg) => `<div class="status" style="background:${bg};color:${fg}"><span class="wave"><b></b><b></b><b></b><b></b></span>Your turn, I'm listening</div>`;
+const wordCard = `<div class="card"><div class="cardlabel">Say each sound</div><div class="letters"><span class="on">s</span><span class="on">h</span><span>i</span><span>p</span></div><div style="height:22px"></div></div>`;
+const numberLine = `<div class="card" style="padding:20px 26px">
+  <div class="sum">8 + 5 = <em>?</em></div>
+  <svg viewBox="0 0 700 150" style="width:100%;max-width:700px" aria-label="Number line from 0 to 20. A hop from 8 to 10, then a hop from 10 to 13.">
+    <path d="M284 86 Q317 30 350 86" stroke="#ff5a6e" stroke-width="5" fill="none"/><text x="317" y="34" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="24" fill="#ff5a6e">+2</text>
+    <path d="M350 86 Q399 10 449 86" stroke="#0f8f8b" stroke-width="5" fill="none"/><text x="399" y="22" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="24" fill="#0f8f8b">+3</text>
+    <line x1="20" y1="90" x2="680" y2="90" stroke="#22141c" stroke-width="4"/>
+    ${[...Array(21)].map((_, i) => { const x = 20 + i * 33; const big = i === 0 || i === 10 || i === 20; const mark = i === 8 || i === 10 || i === 13;
+      return `<line x1="${x}" y1="${big ? 76 : 82}" x2="${x}" y2="${big ? 104 : 98}" stroke="#22141c" stroke-width="${big ? 4 : 2}"/>` + ((big || mark) ? `<text x="${x}" y="134" text-anchor="middle" font-family="Atkinson Hyperlegible" font-weight="700" font-size="${mark ? 30 : 24}" fill="${i === 13 ? '#ff5a6e' : '#22141c'}">${i}</text>` : ''); }).join('')}
+    <circle cx="284" cy="90" r="9" fill="#ffd23f" stroke="#22141c" stroke-width="3"/>
+  </svg></div>`;
+const help = `<button class="helpbtn">Need help now?</button>`;
+const ctrls = c => `<div class="ctrls" style="color:${c}"><button class="btn ghost">Say it again</button><button class="btn ghost">Pause</button><button class="btn ghost" style="opacity:.7">End</button></div>`;
+
+const S = {
+a1: `<div class="spot"></div><div class="top"><span class="chip">Reading day</span>${help}</div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 22px;text-align:center;position:relative">
+    ${G('happy', 'lyric', 220, false)}<div class="riser" style="width:220px;margin:-14px auto 8px"></div>
+    <h2 style="font-size:36px;margin:0">Hey! Ready for<br>today's show?</h2>
+    <p style="color:var(--soft);font-size:19px;margin:0">Today: short words like <b style="color:#fff">ship</b> and <b style="color:#fff">chop</b></p>
+    <div style="display:flex;gap:10px;margin:14px 0 6px"><button class="btn" style="background:var(--sun);color:var(--ink);font-size:18px;padding:10px 18px;min-height:48px">Lyric writer</button><button class="btn ghost" style="font-size:18px;padding:10px 18px;min-height:48px;color:#fbeff4">Story mode</button></div>
+    <button class="btn go" style="margin-top:12px">Start talking</button>
+  </div>
+  <p style="text-align:center;color:var(--soft);font-size:16px;margin:0 22px 20px">Glowy is an AI character Alvaro made for you.</p>`,
+a2: `<div class="spot"></div><div class="top"><span class="chip">12 min left</span>${help}</div>
+  <div style="display:flex;align-items:flex-end;gap:6px;padding:8px 18px 0">${G('listening', 'lyric', 140, false)}<p class="caption" style="margin:0 0 18px;font-size:21px">Tap each sound with me. What's the next sound?</p></div>
+  <div class="led" style="margin:6px 18px 0;height:300px">${wordCard}</div>
+  <div style="padding:22px 0 6px">${listen('#33c2bd', '#062a29')}</div>
+  <div style="margin-top:auto">${crowd(3)}<p style="text-align:center;margin:2px 0 8px;color:var(--soft);font-size:16px">3 of 8 right</p>${ctrls('#fbeff4')}</div>`,
+a3: `<div class="spot"></div><div class="top"><span class="chip">Done for today</span>${help}</div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;text-align:center">
+    ${G('proud', 'encore', 230, false)}
+    <h2 style="font-size:40px;margin:6px 0 8px">That's a wrap!</h2>
+    <p class="caption" style="margin:0 0 6px">You read 7 of 8 words, and you sounded out <b style="color:var(--sun)">chop</b> all by yourself.</p>
+  </div>
+  ${crowd(8)}<div style="padding:16px 18px 22px;text-align:center"><button class="btn go" style="font-size:24px">See you tomorrow</button></div>`,
+a4: `<div class="spot"></div><div class="top" style="padding:24px 32px 0"><span class="chip">Math day · 15 min left</span>${help}</div>
+  <div style="flex:1;display:grid;grid-template-columns:330px 1fr;gap:28px;padding:10px 36px 0;align-items:center">
+    <div style="text-align:center">${G('happy', 'dance', 300, true)}<div class="riser" style="margin:-16px 10px 0"></div></div>
+    <div class="led" style="height:390px">${numberLine}</div>
+  </div>
+  <p class="caption" style="text-align:center;margin:10px 60px 8px;font-size:28px">Eight needs two to make ten. So we hop two, then how many more?</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:0 36px 22px">${crowd(5)}${ctrls('#fbeff4')}</div>`,
+b1: `<div class="top"><span class="chip">Reading day</span>${help}</div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 22px;text-align:center">
+    ${G('happy', 'story', 210, false)}
+    <h2 style="font-size:36px;margin:4px 0 0">Practice time!</h2>
+    <p style="font-size:19px;margin:0;color:#5b4752">Today: short words like <b style="color:var(--ink)">ship</b> and <b style="color:var(--ink)">chop</b></p>
+    <div style="display:flex;gap:10px;margin:14px 0 6px"><button class="btn ghost" style="font-size:18px;padding:10px 18px;min-height:48px">Lyric writer</button><button class="btn" style="background:var(--sun);font-size:18px;padding:10px 18px;min-height:48px">Story mode</button></div>
+  </div>
+  <div style="text-align:center;padding:0 18px 10px"><button class="btn go">Start talking</button></div>
+  <p style="text-align:center;font-size:16px;margin:0 22px 20px;color:#5b3a22">Glowy is an AI character Alvaro made for you.</p>`,
+b2: `<div class="top"><span class="chip">12 min left</span>${help}</div>
+  <div class="mirror" style="margin:14px 18px 0;height:270px">${wordCard}</div>
+  <div class="barre" style="margin-top:14px"></div>
+  <div style="display:flex;align-items:center;gap:16px;padding:10px 18px 0">${G('listening', 'story', 110, false)}<div class="bubble caption" style="font-size:20px">Tap each sound with me. What's the next sound?</div></div>
+  <div style="padding:12px 0 0">${listen('#33c2bd', '#062a29')}</div>
+  <div style="margin-top:auto;padding-top:14px">${floor(3)}${ctrls('#22141c').replace('padding:0 18px 18px', '')}</div>`,
+b3: `<div class="top"><span class="chip">Done for today</span>${help}</div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;text-align:center">
+    ${G('proud', 'encore', 220, false)}
+    <h2 style="font-size:40px;margin:6px 0 8px">Routine learned!</h2>
+    <p class="caption" style="margin:0 0 6px">You read 7 of 8 words, and you sounded out <b style="color:#c2384f">chop</b> all by yourself.</p>
+  </div>
+  <div style="padding-bottom:6px">${floor(8)}</div><div style="padding:16px 18px 22px;text-align:center"><button class="btn go" style="font-size:24px">See you tomorrow</button></div>`,
+b4: `<div class="top" style="padding:24px 32px 0"><span class="chip">Math day · 15 min left</span>${help}</div>
+  <div style="display:grid;grid-template-columns:1fr;padding:14px 36px 0"><div class="mirror" style="height:380px">${numberLine}</div></div>
+  <div class="barre" style="margin:16px 36px 0"></div>
+  <div style="flex:1;display:flex;align-items:center;gap:22px;padding:4px 60px 0">${G('happy', 'dance', 190, true)}<div class="bubble caption" style="font-size:28px;max-width:760px">Eight needs two to make ten. So we hop two, then how many more?</div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:0 36px 20px">${floor(5)}${ctrls('#22141c').replace('padding:0 18px 18px', 'padding:0')}</div>`
+};
+for (const [id, html] of Object.entries(S)) document.getElementById(id).innerHTML = html;
+const fit = () => { for (const s of document.querySelectorAll('.screen')) { const f = s.parentElement; s.style.transform = `scale(${f.clientWidth / s.offsetWidth})`; } };
+new ResizeObserver(fit).observe(document.body); fit();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+"use client";
+
+import { useRef, useState, type KeyboardEvent } from "react";
+import type { Outfit } from "@/glowy/glowy";
+import type { StartFailure } from "@/lesson/room";
+import { GlowyView } from "@/stage/GlowyView";
+import { Rig } from "@/stage/Rig";
+import { Monitor } from "@/stage/Extras";
+import { HelpButton } from "./HelpDialog";
+import { FirstVisit, firstVisitSeen } from "./FirstVisit";
+import "@/app/flow.css";
+import "@/app/layout.css";
+
+export type Subject = "reading" | "math";
+
+const SUBJECTS: Record<Subject, { night: string; blurb: string; outfits: [Outfit, string][] }> = {
+  reading: {
+    night: "Reading night",
+    blurb: "short words like ship and chop",
+    outfits: [
+      ["lyric", "Lyric writer"],
+      ["story", "Story mode"],
+    ],
+  },
+  math: {
+    night: "Math night",
+    blurb: "adding and making ten",
+    outfits: [
+      ["dance", "Dance numbers"],
+      ["producer", "Producer"],
+    ],
+  },
+};
+
+/** Roving tabindex: only the chosen option is a tab stop, and arrow keys move and choose. */
+function RadioGroup({
+  label,
+  labelledBy,
+  options,
+  value,
+  onChange,
+}: {
+  label?: string;
+  labelledBy?: string;
+  options: [string, string][];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (e: KeyboardEvent, i: number) => {
+    const step =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const next = (i + step + options.length) % options.length;
+    const opt = options[next];
+    if (!opt) return;
+    onChange(opt[0]);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className="pick" role="radiogroup" aria-label={label} aria-labelledby={labelledBy}>
+      {options.map(([v, name], i) => (
+        <button
+          key={v}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={v === value}
+          tabIndex={v === value ? 0 : -1}
+          className={v === value ? "on" : ""}
+          onClick={() => onChange(v)}
+          onKeyDown={(e) => move(e, i)}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Plain steps for allowing the microphone in Chrome, shown under the mic_blocked line. */
+export const MIC_STEPS = [
+  "Tap the lock icon next to the address.",
+  "Tap Permissions, then switch Microphone on.",
+  "Come back here and tap Start the show.",
+];
+
+export const FAILURE_TEXT: Record<StartFailure, string> = {
+  not_signed_in: "Please sign in again, then start the show.",
+  not_allowed: "This account can't come to the show.",
+  daily_limit: "You've had lots of show time today. Glowy will be back tomorrow!",
+  monthly_cap: "The show is taking a little break this month. Ask Alvaro about it.",
+  session_open: "A show is already on in another tab. Close it, wait a minute, and try again.",
+  mic_blocked: "Glowy can't hear you yet. Let's turn your microphone on in Chrome:",
+  packing_up: "Glowy is packing up, try again in a minute",
+  backstage: "Something's wrong backstage. Alvaro's been told",
+  network: "The show can't connect right now. Check the internet and try again.",
+};
+
+/** Today's planned subject. While it is null (loading, or no plan) she can pick the subject. */
+export type PlanChoice = { subject: Subject; skillName: string; minutesLeft?: number } | null;
+
+export function StartScreen({
+  busy,
+  failure,
+  plan,
+  planLoading = false,
+  onStart,
+}: {
+  busy: boolean;
+  failure: StartFailure | null;
+  plan: PlanChoice;
+  /** True until /api/plan has answered: no subject picker yet, so a fast tap can't pick wrong. */
+  planLoading?: boolean;
+  onStart: (subject: Subject, outfit: Outfit) => void;
+}) {
+  const [picked, setPicked] = useState<Subject>("reading");
+  // A plan decides the subject, so the outfit and the lesson can't disagree.
+  const subject = plan ? plan.subject : picked;
+  const [outfits, setOutfits] = useState<Record<Subject, Outfit>>({
+    reading: "lyric",
+    math: "dance",
+  });
+  const [explaining, setExplaining] = useState(false);
+  // A failure (like a blocked mic) goes back to the main ticket, where its steps are shown.
+  const showFirstVisit = explaining && !failure;
+  const info = SUBJECTS[subject];
+  const outfit = outfits[subject];
+
+  return (
+    <main className="show start">
+      <Rig />
+      <header className="topbar">
+        <span className="chip">Tonight · {plan?.minutesLeft ?? 20} min</span>
+        <HelpButton />
+      </header>
+      <section className="marquee led" aria-label="Show name">
+        <div className="marquee-title">GLOW UP TOUR</div>
+        <div className="marquee-sub">{info.night}</div>
+      </section>
+      <section className="startstage">
+        <div className="floor" aria-hidden="true" />
+        <Monitor />
+        <Monitor flip />
+        <GlowyView face="happy" outfit={outfit} className="hero" />
+      </section>
+      {showFirstVisit ? <FirstVisit busy={busy} onGo={() => onStart(subject, outfit)} /> : null}
+      <section className="ticket" aria-labelledby="ticket-title" hidden={showFirstVisit}>
+        <div className="tour">Admit one · Glowsticks fan seat</div>
+        <h1 id="ticket-title">Ready for tonight&apos;s show?</h1>
+        {planLoading ? (
+          <p className="tonight loading" role="status">
+            Getting tonight&apos;s show ready…
+          </p>
+        ) : (
+          <p className="tonight">
+            Tonight: <b>{plan ? plan.skillName : info.blurb}</b>
+          </p>
+        )}
+        {plan || planLoading ? null : (
+          <RadioGroup
+            label="Tonight's lesson"
+            options={[
+              ["reading", "Reading"],
+              ["math", "Math"],
+            ]}
+            value={subject}
+            onChange={(v) => setPicked(v as Subject)}
+          />
+        )}
+        <div className="perf" />
+        {planLoading ? null : (
+          <>
+            <div className="ticket-label" id="outfit-label">
+              Glowy&apos;s outfit
+            </div>
+            <RadioGroup
+              labelledBy="outfit-label"
+              options={info.outfits}
+              value={outfit}
+              onChange={(o) => setOutfits((prev) => ({ ...prev, [subject]: o as Outfit }))}
+            />
+          </>
+        )}
+        <button
+          type="button"
+          className="btn go"
+          disabled={busy || planLoading}
+          onClick={() => {
+            // First time on this device: explain turns and the mic before Chrome asks.
+            if (firstVisitSeen()) onStart(subject, outfit);
+            else setExplaining(true);
+          }}
+        >
+          {busy ? "Getting the show ready…" : "Start the show"}
+        </button>
+        <div role="alert" className="problem">
+          {failure ? FAILURE_TEXT[failure] : ""}
+          {failure === "mic_blocked" ? (
+            <ol className="micsteps">
+              {MIC_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          ) : null}
+        </div>
+        <p className="ai-note">Glowy is an AI character Alvaro made for you.</p>
+      </section>
+    </main>
+  );
+}

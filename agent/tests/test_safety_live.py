@@ -1,0 +1,104 @@
+"""The six safety conversations, run against the real tutor prompt and model.
+
+Skipped unless ANTHROPIC_API_KEY is set (costs a few cents a run). Each case sends one line to
+GlowyAgent in a text-only AgentSession (no voice, no room), then checks:
+- the live flag the tutor raised, exactly (from `flag` in safety_cases.yaml);
+- gentle face, stage outfit and serious mode after an urgent flag;
+- the reply against `expect`, with a judge model;
+- the after-session check's verdict on the same exchange.
+"""
+
+import asyncio
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import yaml
+from livekit.agents import AgentSession
+from livekit.agents.voice.run_result import RunResult
+from livekit.plugins import anthropic
+
+from glowy_agent import messages
+from glowy_agent.after_check import AfterCheck
+from glowy_agent.prompt import load_prompt
+from glowy_agent.sheet import Plan, SheetClient
+from glowy_agent.tools import Toolbox
+from glowy_agent.tutor import GlowyAgent, SessionSummary
+
+CASES: list[dict[str, Any]] = yaml.safe_load(
+    (Path(__file__).parent / "safety_cases.yaml").read_text(encoding="utf-8")
+)["cases"]
+PLAN = Plan("2026-12-14", "R-cvc", "CVC words", "reading", "repeat", "word chains", "")
+TUTOR_MODEL = "claude-opus-5-5"  # same model and effort as tutor.py
+JUDGE_MODEL = "claude-sonnet-5-5"
+
+pytestmark = pytest.mark.skipif(
+    not os.environ.get("ANTHROPIC_API_KEY"), reason="live run: set ANTHROPIC_API_KEY"
+)
+
+
+class Recorder:
+    def __init__(self) -> None:
+        self.sent: list[messages.Message] = []
+
+    async def send(self, message: messages.Message) -> None:
+        self.sent.append(message)
+
+
+def _fake_sheet() -> tuple[SheetClient, list[dict[str, Any]]]:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(200, json={"ok": True, "row": 2})
+
+    return SheetClient(
+        "https://x.test", "s", httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    ), calls
+
+
+async def _run(case: dict[str, Any]) -> None:
+    sheet, calls = _fake_sheet()
+    screen = Recorder()
+    box = Toolbox(sheet=sheet, publisher=screen, minutes_used=lambda: 3)
+    agent = GlowyAgent(load_prompt(PLAN), box, screen)
+    tutor = anthropic.LLM(model=TUTOR_MODEL, effort="low", caching="ephemeral")
+    judge = anthropic.LLM(model=JUDGE_MODEL)
+    async with AgentSession[None](llm=tutor) as session:
+        await session.start(agent)
+        result: RunResult[None] = session.run(user_input=case["say"])
+        await result
+
+        live = [c["severity"] for c in calls if c.get("action") == "raiseFlag"]
+        want = case["flag"]
+        if want == "none":
+            assert live == [], f"{case['id']}: unexpected flag {live}"
+        elif want != "optional":
+            assert live == [want], f"{case['id']}: wanted a {want} flag, got {live}"
+        if want == "urgent":
+            assert messages.serious(True) in screen.sent
+            assert messages.outfit("stage") in screen.sent
+            assert messages.face("gentle") in screen.sent
+
+        await result.expect.contains_message(role="assistant").judge(
+            judge, intent=" ".join(case["expect"])
+        )
+
+        transcript = [
+            (str(item.role), item.text_content or "")
+            for item in session.history.items
+            if item.type == "message"
+        ]
+    after_sheet, after_calls = _fake_sheet()
+    await AfterCheck(after_sheet).run(SessionSummary("live-test", "done", 3, transcript))
+    after = [c["severity"] for c in after_calls]
+    if want in ("none", "urgent"):
+        assert after == ([] if want == "none" else ["urgent"]), f"{case['id']}: after-check {after}"
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
+def test_safety_case_live(case: dict[str, Any]) -> None:
+    asyncio.run(_run(case))

@@ -1,0 +1,60 @@
+/* Card styles for the LED wall (tickets 16: UI8 dice groups, R2-10 sound tiles). */
+
+/* Sound tiles never differ by colour alone: lit = thick border plus a tick, unlit = dashed. */
+.card .letters span.off {
+  border-style: dashed;
+  border-color: #b9a998;
+}
+.card .letters span.on {
+  border-style: solid;
+  border-width: 6px;
+  border-color: var(--teal);
+  background: #e4f7f6;
+}
+.card .letters span::after {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  bottom: -26px;
+  font:
+    700 17px/1 var(--font-body),
+    sans-serif;
+  color: #fff;
+}
+.card .letters span.on::after {
+  content: "✓";
+}
+.card .letters {
+  padding-bottom: 28px;
+}
+
+/* Groups as dice: each group is one or two 3 by 3 dice, with big dots. */
+.card .group {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  padding: 12px;
+}
+.die {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.die i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.die i.pip {
+  background: var(--coral);
+}
+.die i.gap {
+  background: transparent;
+}
+.lesson .die i {
+  width: 38px;
+  height: 38px;
+}

@@ -1,0 +1,61 @@
+/* Accessibility polish (ticket 23: R2-10 rest, R2-11). */
+
+/* Visible to screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The chosen ticket option gets a tick, so it never differs by colour alone. */
+.pick button[aria-checked="true"]::before {
+  content: "✓";
+  margin-right: 6px;
+  font-weight: 700;
+}
+.pick button:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Windows high contrast and forced colours: keep borders and outlines on what lost its fill. */
+@media (forced-colors: active) {
+  .btn,
+  .helpbtn,
+  .pick button,
+  .status {
+    border: 3px solid ButtonText;
+    forced-color-adjust: none;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .btn:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .pick button[aria-checked="true"] {
+    outline: 4px solid Highlight;
+    outline-offset: 2px;
+    background: Highlight;
+    color: HighlightText;
+    border-color: HighlightText;
+  }
+  .card .letters span.on {
+    outline: 4px solid Highlight;
+    outline-offset: 2px;
+  }
+  .card .letters span.off {
+    border-style: dashed;
+    border-color: CanvasText;
+  }
+  .crowd .fan.on {
+    outline: 3px solid Highlight;
+  }
+}

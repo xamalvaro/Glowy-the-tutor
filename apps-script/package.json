@@ -1,0 +1,8 @@
+{
+  "name": "glowy-sheet",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node --check lib.js && node --check Code.js && npm test"
+  }
+}

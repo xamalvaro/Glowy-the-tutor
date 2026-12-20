@@ -1,0 +1,174 @@
+/* Ticket 19: sideways phone, first visit, large text. Loaded after concert.css and status.css. */
+
+/* First visit ticket */
+.firstvisit .howlist {
+  list-style: none;
+  margin: 10px 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.firstvisit .howlist li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.firstvisit .howlist .status {
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: 17px;
+}
+.firstvisit .micnote {
+  font-weight: 700;
+  margin: 8px 0 12px;
+}
+
+/* Top bar: wrap at large text, and keep the help button whole on the right. */
+.topbar {
+  flex-wrap: wrap;
+}
+.topbar .helpbtn {
+  white-space: nowrap;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.topbar .chip {
+  white-space: normal;
+}
+
+/* Large text: the marquee and Glowy shrink with the text, so the ticket and Start stay near. */
+@media (max-width: 899px) {
+  .start .marquee-title {
+    font-size: clamp(20px, 7vw, 32px);
+  }
+  .start .marquee {
+    padding: 6px 8px;
+  }
+  .start .hero {
+    width: clamp(100px, 20vh, 170px);
+  }
+  /* Start stays in reach even when big text pushes the ticket down the page. */
+  .start .ticket .btn.go {
+    position: sticky;
+    bottom: 8px;
+  }
+}
+
+/* A phone on its side: short and wide. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .show {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(190px, 1fr);
+    gap: 8px 16px;
+    padding: 8px 14px 8px;
+    align-content: start;
+  }
+  .show > .topbar {
+    grid-column: 1 / -1;
+  }
+
+  /* lesson: card on the left, Glowy, the pill, a short crowd and the buttons on the right */
+  .lesson {
+    grid-template-areas:
+      "top top"
+      "wall stage"
+      "wall crowd"
+      "wall ctrl";
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .lesson > .topbar {
+    grid-area: top;
+  }
+  .lesson > .wall {
+    grid-area: wall;
+    align-self: start;
+    min-height: 0;
+  }
+  .lesson > .onstage {
+    grid-area: stage;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .lesson .performer {
+    width: clamp(70px, 22vh, 100px);
+  }
+  .lesson .onstage .floor,
+  .lesson .onstage .monitor {
+    display: none;
+  }
+  .lesson > .crowdbox {
+    grid-area: crowd;
+    max-height: 64px;
+    overflow: hidden;
+    align-items: center;
+  }
+  .lesson > .controls {
+    grid-area: ctrl;
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-self: start;
+  }
+  .lesson > .controls .btn {
+    font-size: 17px;
+    padding: 8px 14px;
+    min-height: 44px;
+  }
+  .lesson .led .ledbar {
+    font-size: 14px;
+  }
+  .lesson .sub {
+    font-size: 18px;
+  }
+
+  /* start: Glowy beside the ticket, no marquee */
+  .start {
+    grid-template-columns: minmax(120px, 0.8fr) minmax(280px, 1.3fr);
+    grid-template-areas:
+      "top top"
+      "stage ticket";
+    grid-template-rows: auto 1fr;
+  }
+  .start > .topbar {
+    grid-area: top;
+  }
+  .start > .marquee {
+    display: none;
+  }
+  .start > .startstage {
+    grid-area: stage;
+    min-height: 0;
+    align-self: center;
+  }
+  .start > .ticket {
+    grid-area: ticket;
+    max-width: none;
+    align-self: start;
+    padding-bottom: 12px;
+  }
+  .start .hero {
+    width: clamp(90px, 30vh, 150px);
+  }
+  .start .ticket .btn.go {
+    position: static;
+  }
+  .start .ticket h1 {
+    font-size: 24px;
+  }
+  .start .ticket .perf {
+    margin-top: 8px;
+    margin-bottom: 8px;
+  }
+  .firstvisit .howlist {
+    margin: 6px 0;
+    gap: 6px;
+  }
+  .end > .marquee {
+    padding: 2px 8px;
+  }
+}

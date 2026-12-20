@@ -1,0 +1,4 @@
+export GLOWY_PREVIEW=1 AUTH_SECRET=<any 32+ char test secret> AUTH_TRUST_HOST=true
+export AUTH_GOOGLE_ID=x AUTH_GOOGLE_SECRET=y ALLOWED_EMAILS=learner@example.com
+export SHEET_URL=http://127.0.0.1:3200 SHEET_SECRET=qa-sheet-secret-1234567890
+export LIVEKIT_URL=ws://127.0.0.1:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret

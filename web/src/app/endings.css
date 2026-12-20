@@ -1,0 +1,22 @@
+/* ticket 20: gentle endings, honest count */
+.endcount {
+  font:
+    600 20px var(--font-display),
+    sans-serif;
+  color: var(--sun);
+  margin: 6px 0 0;
+}
+.btn.go.calm {
+  background: #7fb0e8;
+  color: #10243a;
+  box-shadow:
+    0 0 0 4px #7fb0e855,
+    0 0 24px #7fb0e888;
+}
+.serious.end .controls .btn.go {
+  background: #7fb0e8;
+  color: #10243a;
+  box-shadow:
+    0 0 0 4px #7fb0e855,
+    0 0 24px #7fb0e888;
+}

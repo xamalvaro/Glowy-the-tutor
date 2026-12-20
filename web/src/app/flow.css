@@ -1,0 +1,27 @@
+/* Flow screens: loading, mic steps, connection lost, wrong Google account. */
+.ticket .tonight.loading {
+  opacity: 0.75;
+}
+.micsteps {
+  text-align: left;
+  font-weight: 400;
+  color: #5b1020;
+  margin: 6px auto 0;
+  padding-left: 1.4em;
+  max-width: 24em;
+  line-height: 1.45;
+}
+.micsteps li + li {
+  margin-top: 2px;
+}
+
+.lost .wrapup h1 {
+  font-size: 32px;
+}
+.lost .controls {
+  margin-top: 8px;
+}
+
+.autherror .ticket form + form {
+  margin-top: 8px;
+}

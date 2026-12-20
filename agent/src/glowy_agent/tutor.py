@@ -1,0 +1,512 @@
+"""The Glowy worker: Deepgram Flux -> Claude Opus 5.5 -> ElevenLabs Flash (ADR 0001)."""
+
+import asyncio
+import json
+import logging
+import os
+import re
+import uuid
+from collections.abc import AsyncIterable, Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from livekit import agents, rtc
+from livekit.agents import (
+    Agent,
+    AgentServer,
+    AgentSession,
+    JobContext,
+    RunContext,
+    function_tool,
+    llm,
+)
+from livekit.agents.types import FlushSentinel
+from livekit.agents.voice import (
+    AgentStateChangedEvent,
+    ModelSettings,
+    UserInputTranscribedEvent,
+    UserStateChangedEvent,
+)
+from livekit.plugins import anthropic, deepgram, elevenlabs, silero
+
+from glowy_agent import after_check, messages, profile_update
+from glowy_agent.cost import estimate_cost_cents
+from glowy_agent.engagement import EngagementCounts, EngagementTracker
+from glowy_agent.faces import Face, FaceTagFilter
+from glowy_agent.limits import (
+    DAILY_LIMIT_MIN_DEFAULT,
+    End,
+    EndReason,
+    LimitMonitor,
+    Warn,
+    session_limit_s,
+)
+from glowy_agent.prompt import load_prompt
+from glowy_agent.sheet import Plan, SheetClient
+from glowy_agent.tools import Attempt, Toolbox
+
+log = logging.getLogger("glowy.tutor")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+REPEAT_GAP_S = 3.0
+
+
+@dataclass
+class SessionSummary:
+    """Handed to after-session hooks (after-session check, profile updater).
+
+    The transcript lives only in memory and is discarded after the hooks run. Hooks must not
+    log it.
+    """
+
+    session_id: str
+    reason: EndReason
+    minutes: int
+    transcript: list[tuple[str, str]] = field(default_factory=list)  # (role, text)
+    attempts: list[Attempt] = field(default_factory=list)
+    engagement: EngagementCounts = field(default_factory=EngagementCounts)
+    flagged: bool = False  # a live flag was raised (the after-session check has its own)
+
+
+SessionEndHook = Callable[[SessionSummary], Awaitable[None]]
+SESSION_END_HOOKS: list[SessionEndHook] = []
+SESSION_END_HOOKS.append(after_check.run)  # ticket 6: Haiku transcript check
+SESSION_END_HOOKS.append(profile_update.run)  # ticket 11: after the check, skips flagged
+
+
+class GlowyAgent(Agent):
+    def __init__(
+        self, instructions: str, tools_box: Toolbox, publisher: messages.Publisher
+    ) -> None:
+        super().__init__(instructions=instructions)
+        self._box = tools_box
+        self._publisher = publisher
+
+    @function_tool
+    async def log_result(
+        self,
+        context: RunContext[None],
+        skill_id: str,
+        items_right: int,
+        items_total: int,
+        errors: str,
+        strategy: str,
+        mood: str,
+        wcpm: int | None = None,
+    ) -> str:
+        """Save the score of a quick check. mood is easy, ok or frustrated."""
+        return await self._box.log_result(
+            skill_id, items_right, items_total, errors, strategy, mood, wcpm
+        )
+
+    @function_tool
+    async def log_attempt(
+        self,
+        context: RunContext[None],
+        item: str,
+        correct: bool,
+        first_try: bool,
+        hints: int,
+        hint_type: str,
+        strategy: str,
+        skill_id: str = "",
+    ) -> str:
+        """Note one item she answered. hint_type is sound_it_out, chunk, picture, number_line,
+        make_ten, skip_count, count_on, other or none. skill_id only for a review skill."""
+        return await self._box.log_attempt(
+            item, correct, first_try, hints, hint_type, strategy, skill_id
+        )
+
+    @function_tool
+    async def note_moment(self, context: RunContext[None], kind: str) -> str:
+        """Note a moment: off_topic, frustrated, tired or breakthrough."""
+        return await self._box.note_moment(kind)
+
+    @function_tool
+    async def flag_for_alvaro(self, context: RunContext[None], severity: str, summary: str) -> str:
+        """Tell Alvaro about a safety worry. severity is urgent or check_in."""
+        return await self._box.flag_for_alvaro(severity, summary)
+
+    @function_tool
+    async def show_on_screen(
+        self,
+        context: RunContext[None],
+        kind: str,
+        text: str = "",
+        sounds: list[str] | None = None,
+        lit: int = 0,
+        from_number: int | None = None,
+        to_number: int | None = None,
+        start: int | None = None,
+        hops: list[int] | None = None,
+        question: str = "",
+        groups: int | None = None,
+        each: int | None = None,
+    ) -> str:
+        """Show a screen card. kind is word (text, sounds, lit), sentence (text),
+        numberLine (from_number, to_number, start, hops, question) or groups
+        (groups, each, question)."""
+        return await self._box.show_on_screen(
+            kind, text, sounds, lit, from_number, to_number, start, hops, question, groups, each
+        )
+
+    async def llm_node(
+        self,
+        chat_ctx: llm.ChatContext,
+        tools: list[llm.Tool],
+        model_settings: ModelSettings,
+    ) -> AsyncIterable[llm.ChatChunk | str | FlushSentinel]:
+        """Strip the face tag before speech and show that face (gentle once a flag is raised)."""
+        tag = FaceTagFilter()
+        async for chunk in Agent.default.llm_node(self, chat_ctx, tools, model_settings):
+            if isinstance(chunk, llm.ChatChunk):
+                if chunk.delta is not None and chunk.delta.content:
+                    face, text = tag.feed(chunk.delta.content)
+                    chunk.delta.content = text
+                    await self._show_face(face)
+                yield chunk
+            elif isinstance(chunk, str):
+                face, text = tag.feed(chunk)
+                await self._show_face(face)
+                if text:
+                    yield text
+            else:
+                yield chunk  # flush sentinel
+        rest = tag.flush()
+        if rest:
+            yield rest
+
+    async def _show_face(self, face: Face | None) -> None:
+        if face is not None and not self._box.flagged:
+            await self._publisher.send(messages.face(face))
+
+    async def transcription_node(
+        self, text: AsyncIterable[Any], model_settings: ModelSettings
+    ) -> AsyncIterable[Any]:
+        """Send each finished sentence as a caption while passing the text through."""
+        buffer = ""
+        async for piece in text:
+            yield piece
+            buffer += str(piece)
+            *sentences, buffer = _SENTENCE_END.split(buffer)
+            for sentence in sentences:
+                await self._publisher.send(messages.caption(sentence))
+        if buffer.strip():
+            await self._publisher.send(messages.caption(buffer.strip()))
+
+
+class _Voice(Protocol):
+    def interrupt(self) -> object: ...
+
+    def generate_reply(self, *, instructions: str) -> object: ...
+
+
+class BrowserControls:
+    """What the browser's data messages do: Say it again, Pause (and Resume) and End."""
+
+    def __init__(
+        self,
+        session: _Voice,
+        monitor: LimitMonitor,
+        now: Callable[[], float],
+        on_end: Callable[[], None],
+    ) -> None:
+        self._session = session
+        self._monitor = monitor
+        self._now = now
+        self._on_end = on_end
+        self._last_repeat = -REPEAT_GAP_S
+        self._paused = False
+
+    def handle(self, data: object) -> None:
+        kind = data.get("type") if isinstance(data, dict) else None
+        if kind == "repeat":
+            now = self._now()
+            if now - self._last_repeat < REPEAT_GAP_S:
+                return  # a stuck or spammed button must not run up model calls
+            self._last_repeat = now
+            self._session.generate_reply(instructions="Say your last line again, a little slower.")
+        elif kind == "pause" and isinstance(data, dict):
+            self._pause(bool(data.get("on")))
+        elif kind == "end":
+            self._on_end()
+
+    def _pause(self, on: bool) -> None:
+        was_paused, self._paused = self._paused, on
+        self._monitor.set_paused(on)
+        if on and not was_paused:
+            self._session.interrupt()  # stop mid-sentence: she asked for a second
+        elif was_paused and not on:
+            self._session.generate_reply(
+                instructions="She is back from a pause. Pick up gently in one short line, "
+                "like 'Ready? Where were we...', and carry on from the step you were on."
+            )
+
+
+def best_win(box: Toolbox) -> str:
+    if not box.results:
+        return "You showed up and put in the work today."
+    best = max(box.results, key=lambda r: r.right / r.total)
+    # The skill's name from the plan, never its id ("M-add-20"). A review skill has no name.
+    what = best.skill_name or "your quick check"
+    return f"You got {best.right} of {best.total} on {what}."
+
+
+def parse_metadata(raw: str) -> tuple[str, str, str]:
+    """(sessionId, subject, outfit) from participant metadata. Never keeps an email."""
+    try:
+        data = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    outfit = str(data.get("outfit", "stage"))
+    subject = str(data.get("subject", "reading"))
+    return (
+        str(data.get("sessionId") or uuid.uuid4().hex[:12]),
+        subject if subject in ("reading", "math") else "reading",
+        outfit if outfit in messages.OUTFITS else "stage",
+    )
+
+
+server = AgentServer()
+
+
+@server.rtc_session(agent_name="glowy")
+async def entrypoint(ctx: JobContext) -> None:
+    await ctx.connect()
+    participant = await ctx.wait_for_participant()
+    session_id, subject, outfit = parse_metadata(participant.metadata)
+    log.info("session %s starting", session_id)
+
+    publisher = messages.RoomPublisher(ctx.room.local_participant)
+    sheet = SheetClient(os.environ["SHEET_URL"], os.environ["SHEET_SECRET"])
+    plan, usage, profile = await asyncio.gather(
+        sheet.get_plan(), sheet.get_usage(), sheet.get_profile()
+    )
+
+    if usage is None:
+        log.warning("session %s: usage unavailable, capping at one session", session_id)
+    daily_limit = int(os.environ.get("DAILY_LIMIT_MIN", DAILY_LIMIT_MIN_DEFAULT))
+    limit_s, limit_reason = session_limit_s(usage[0] if usage else 0.0, daily_limit)
+    monitor = LimitMonitor(_monotonic, limit_s=limit_s, limit_reason=limit_reason)
+    engagement = EngagementTracker(_monotonic)
+    box = Toolbox(
+        sheet=sheet,
+        publisher=publisher,
+        minutes_used=monitor.minutes_used,
+        focus_skill_id=plan.focus_skill_id if plan else "",
+        focus_skill_name=plan.focus_skill_name if plan else "",
+        session_id=session_id,
+        engagement=engagement,
+    )
+
+    session: AgentSession[None] = AgentSession(
+        stt=deepgram.STTv2(model="flux-general-en"),
+        llm=anthropic.LLM(model="claude-opus-5-5", effort="low", caching="ephemeral"),
+        tts=elevenlabs.TTS(voice_id=os.environ["ELEVEN_VOICE_ID"], model="eleven_flash_v2_5"),
+        vad=silero.VAD.load(),
+        turn_detection="stt",
+    )
+    done = asyncio.Event()
+    reason_box: list[EndReason] = ["done"]
+
+    def finish(reason: EndReason) -> None:
+        if not done.is_set():
+            reason_box[0] = reason
+            done.set()
+
+    @session.on("user_state_changed")
+    def _on_user_state(event: UserStateChangedEvent) -> None:
+        if event.new_state == "speaking":
+            monitor.note_speech()
+        engagement.learner_speaking(event.new_state == "speaking")
+
+    pending_sends: set[asyncio.Task[None]] = set()
+
+    @session.on("user_input_transcribed")
+    def _on_transcript(event: UserInputTranscribedEvent) -> None:
+        # Her final words go to her own screen so she can see what Glowy heard. Never logged.
+        if not event.is_final:
+            return
+        message = messages.heard(event.transcript)
+        if message is None:
+            return
+        task = asyncio.create_task(publisher.send(message))
+        pending_sends.add(task)
+        task.add_done_callback(pending_sends.discard)
+
+    @session.on("agent_state_changed")
+    def _on_agent_state(event: AgentStateChangedEvent) -> None:
+        engagement.agent_speaking(event.new_state == "speaking")
+
+    @ctx.room.on("participant_disconnected")
+    def _on_left(left: rtc.RemoteParticipant) -> None:
+        if left.identity == participant.identity:
+            finish("done")  # closed tab or lost phone: stop paying for an empty room
+
+    user_ended = [False]
+
+    def end_by_learner() -> None:
+        user_ended[0] = True
+        finish("done")
+
+    controls = BrowserControls(session, monitor, _monotonic, end_by_learner)
+
+    def _on_data(packet: rtc.DataPacket) -> None:
+        if packet.topic != messages.TOPIC:
+            return
+        try:
+            data = json.loads(packet.data)
+        except (ValueError, TypeError):
+            return
+        controls.handle(data)
+
+    ctx.room.on("data_received", _on_data)
+
+    agent = GlowyAgent(load_prompt(plan, profile, subject=subject), box, publisher)
+    try:
+        await session.start(agent=agent, room=ctx.room)
+        await publisher.send(messages.outfit(outfit))  # type: ignore[arg-type]
+        session.generate_reply(
+            instructions="Greet her warmly and say today's plan in one sentence."
+        )
+        await _run_until_done(session, monitor, publisher, done, finish)
+        if user_ended[0]:
+            # She tapped End: show her win at once, with no spoken goodbye to an empty room.
+            session.interrupt()
+            await publisher.send(messages.end(reason_box[0], best_win(box)))
+        elif reason_box[0] != "silence":
+            try:
+                await session.generate_reply(
+                    instructions="Say a short, kind goodbye with one thing she did well."
+                )
+            except Exception as exc:
+                log.warning("goodbye failed: %s", type(exc).__name__)
+    finally:
+        # Runs on any error too, so minutes always count toward the daily limit and monthly cap,
+        # and a live flag that failed is sent again before the after-session check.
+        await _wrap_up(
+            session,
+            session_id,
+            reason_box[0],
+            monitor,
+            box,
+            publisher,
+            sheet,
+            plan,
+            end_sent=user_ended[0],
+        )
+    await session.aclose()
+    ctx.shutdown()
+
+
+async def _run_until_done(
+    session: AgentSession[None],
+    monitor: LimitMonitor,
+    publisher: messages.Publisher,
+    done: asyncio.Event,
+    finish: Callable[[EndReason], None],
+) -> None:
+    async def watch() -> None:
+        while not done.is_set():
+            action = monitor.check()
+            if isinstance(action, Warn):
+                await publisher.send(messages.warning(action.minutes_left))
+                session.generate_reply(
+                    instructions=f"About {action.minutes_left} minutes are left. "
+                    "Start wrapping up kindly and finish the step you are on."
+                )
+            elif isinstance(action, End):
+                finish(action.reason)
+            await asyncio.sleep(1.0)
+
+    watcher = asyncio.create_task(watch())
+    try:
+        await done.wait()
+    finally:
+        watcher.cancel()
+
+
+async def _wrap_up(
+    session: AgentSession[None],
+    session_id: str,
+    reason: EndReason,
+    monitor: LimitMonitor,
+    box: Toolbox,
+    publisher: messages.Publisher,
+    sheet: SheetClient,
+    plan: Plan | None = None,
+    end_sent: bool = False,
+) -> None:
+    transcript = [
+        (str(item.role), item.text_content or "")
+        for item in session.history.items
+        if item.type == "message"
+    ]
+    minutes = monitor.minutes_used()
+    if not end_sent:
+        await publisher.send(messages.end(reason, best_win(box)))
+    if not await sheet.log_usage(session_id, minutes, estimate_cost_cents(minutes)):
+        log.error("session %s: usage row not saved (%d min)", session_id, minutes)
+    await box.resend_unsent_flags()
+    summary = SessionSummary(
+        session_id,
+        reason,
+        minutes,
+        transcript,
+        attempts=list(box.attempts),
+        engagement=box.engagement.counts(),
+        flagged=box.flagged,
+    )
+    await save_session(sheet, summary, session_skill_id(box, plan))
+    for hook in SESSION_END_HOOKS:
+        try:
+            await hook(summary)
+        except Exception as exc:  # a failed check must not block shutdown
+            log.error("session-end hook failed: %s", type(exc).__name__)
+            summary.flagged = True  # fail closed: nothing is learned from an unchecked session
+    summary.transcript.clear()
+    log.info("session %s ended (%s, %d min)", session_id, reason, minutes)
+
+
+def session_skill_id(box: Toolbox, plan: Plan | None) -> str:
+    """The session's skill: the plan's focus skill, else the last one she was scored on."""
+    if plan is not None and plan.focus_skill_id:
+        return plan.focus_skill_id
+    if box.results:
+        return box.results[-1].skill_id
+    return next((a.skill_id for a in box.attempts if a.skill_id), "")
+
+
+async def save_session(sheet: SheetClient, summary: SessionSummary, skill_id: str) -> None:
+    """`logSession`: attempts and engagement counts only, never the transcript. Never raises."""
+    if not skill_id:
+        log.warning("session %s: no skill known, session row not saved", summary.session_id)
+        return
+    saved = await sheet.log_session(
+        summary.session_id,
+        skill_id,
+        summary.minutes,
+        summary.reason,
+        [a.to_body(skill_id) for a in summary.attempts],
+        summary.engagement.to_body(),
+        estimate_cost_cents(summary.minutes),
+    )
+    if not saved:
+        log.error(
+            "session %s: session row not saved (%d attempts)",
+            summary.session_id,
+            len(summary.attempts),
+        )
+
+
+def _monotonic() -> float:
+    return asyncio.get_running_loop().time()
+
+
+def main() -> None:
+    agents.cli.run_app(server)
+
+
+if __name__ == "__main__":
+    main()

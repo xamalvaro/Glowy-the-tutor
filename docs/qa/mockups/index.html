@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glowy UI review: before and after</title>
+<meta name="claude:search" content="A before-and-after review of a voice tutor app's concert-themed screens. Each section shows a screenshot of the current screen beside a mockup of the suggested change, at phone and laptop sizes, with a short reason. Looks like a dark stage with warm paper cards and glowing yellow and coral accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c0f21;--band:#26142c;--paper:#fdf6ec;--ink:#22141c;--txt:#f6ecf2;--dim:#cdb8c6;--sun:#ffd23f;--coral:#ff5a6e;--teal:#33c2bd;--help:#7fb0e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:radial-gradient(70% 90% at 80% 0,#5a2346 0,transparent 70%),var(--bg);padding:48px 0 36px}
+header h1{font-size:clamp(32px,5vw,50px);color:var(--sun);text-shadow:0 0 18px #ffd23f66}
+header p{max-width:68ch;color:var(--txt)}
+.lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:22px}
+.lead div{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px 18px}
+.lead b{display:block;font-family:Fredoka,sans-serif;font-size:20px;color:#a1233a}
+.note{font-size:15px;color:var(--dim)}
+nav{background:#140a18f0;border-bottom:1px solid #3b2a44}
+nav .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:10px}
+nav a{flex:none;color:var(--txt);text-decoration:none;font:600 15px Fredoka,sans-serif;padding:8px 14px;border-radius:999px;background:#2b1a31;min-height:40px;display:inline-flex;align-items:center}
+nav a:focus-visible,nav a:hover{background:var(--sun);color:var(--ink);outline:none}
+section{padding:40px 0;border-bottom:1px solid #2f1d36}
+section:nth-of-type(even){background:var(--band)}
+.head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.tag{font:600 14px Fredoka,sans-serif;padding:4px 12px;border-radius:999px;background:var(--coral);color:#2a0d16}
+.tag.med{background:var(--sun);color:var(--ink)}.tag.low{background:var(--teal);color:#062a29}
+h2{font-size:clamp(26px,3.4vw,36px)}
+.why{max-width:75ch;margin:6px 0 18px}
+.why b{color:var(--sun)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.pair.phone{grid-template-columns:repeat(2,minmax(0,300px));justify-content:start}
+.pairs{display:flex;flex-wrap:wrap;gap:28px}
+figure{margin:0}
+figure img{width:100%;height:auto;display:block;border-radius:14px;border:3px solid #3b2a44}
+figure.after img{border-color:var(--teal)}
+figcaption{font:600 16px Fredoka,sans-serif;margin-bottom:6px;color:var(--dim)}
+figure.after figcaption{color:var(--teal)}
+.also{font-size:15px;color:var(--dim);max-width:75ch}
+footer{padding:32px 0 60px;color:var(--dim);font-size:15px}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+@media(max-width:700px){.pair{gap:10px}.pair:not(.phone){grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Glowy review: what to change, before and after</h1>
+<p>The phone look is strong and mostly kind to her: hyperlegible type, big spaced captions, big buttons, lightsticks instead of scores, and help on every screen. Three things need fixing before she uses it: the MacBook start and end screens are broken, serious mode still looks like a game and help doesn't pause Glowy, and the number line shows the answer.</p>
+<div class="lead">
+<div><b>Fix first</b>MacBook layout, serious mode, help pauses Glowy, controls always in reach on phones.</div>
+<div><b>For dyscalculia</b>A calmer number line that doesn't give the answer away, and dice-pattern dot groups.</div>
+<div><b>For the voice flow</b>A "Glowy is thinking" state, so she knows when to wait.</div>
+</div>
+<p class="note">"Before" is the app as built today. "After" is a screenshot of a throwaway copy of the app with the change applied, so fonts and sizes are real. No project code was changed. Full ranked list: docs/qa/ui-ux-review.md.</p>
+</div></header>
+
+<nav aria-label="Changes"><div class="wrap">
+<a href="#mac">MacBook layout</a><a href="#serious">Serious mode</a><a href="#help">Help pauses</a><a href="#reach">Controls in reach</a><a href="#numberline">Number line</a><a href="#thinking">Thinking state</a><a href="#maclesson">MacBook lesson</a><a href="#confetti">Polish</a>
+</div></nav>
+
+<main>
+<section id="mac"><div class="wrap">
+<div class="head"><span class="tag">High · 1</span><h2>MacBook start and end screens break</h2></div>
+<p class="why">At MacBook width the help button falls below the ticket, the sign becomes an empty black box, and the end screen squeezes into one row. A one-line grid bug causes it. <b>After:</b> stage on the left, ticket on the right, help in the top bar; the end screen is one centred column.</p>
+<div class="pair"><figure><figcaption>Before · start</figcaption><img src="img/mac-start-before.jpg" alt="MacBook start screen today: empty black sign, small ticket, help button below the ticket"></figure><figure class="after"><figcaption>After · start</figcaption><img src="img/mac-start-after.jpg" alt="MacBook start screen fixed: stage and sign left, ticket right, help top right"></figure></div>
+<div class="pair"><figure><figcaption>Before · end</figcaption><img src="img/mac-end-before.jpg" alt="MacBook end screen today crammed into the top row"></figure><figure class="after"><figcaption>After · end</figcaption><img src="img/mac-end-after.jpg" alt="MacBook end screen as one centred column"></figure></div>
+</div></section>
+
+<section id="serious"><div class="wrap">
+<div class="head"><span class="tag">High · 2</span><h2>Serious mode should stop looking like a game</h2></div>
+<p class="why">When she says something worrying, the wall says "Tonight's show is about to start" and the crowd still counts "0 of 8 Glowsticks lit". <b>After:</b> the wall offers Call 988 and Text 741741 right where she is looking, the crowd and score go away, and the whole page turns calm blue.</p>
+<div class="pairs">
+<div class="pair phone"><figure><figcaption>Before · phone</figcaption><img src="img/phone-lesson-serious-before.jpg" alt="Serious mode today with an empty card and the crowd"></figure><figure class="after"><figcaption>After · phone</figcaption><img src="img/phone-lesson-serious-after.jpg" alt="Serious mode with a calm card offering Call 988 and Text 741741"></figure></div>
+</div>
+<div class="pair"><figure><figcaption>Before · MacBook</figcaption><img src="img/mac-lesson-serious-before.jpg" alt="MacBook serious mode with purple edges"></figure><figure class="after"><figcaption>After · MacBook</figcaption><img src="img/mac-lesson-serious-after.jpg" alt="MacBook serious mode, all blue, calm card"></figure></div>
+</div></section>
+
+<section id="help"><div class="wrap">
+<div class="head"><span class="tag">High · 3 and 10</span><h2>Help pauses Glowy, one clear button per line</h2></div>
+<p class="why">Today Glowy keeps talking and listening while she reads the crisis lines. <b>After:</b> opening help pauses him and says so. Each line is one full-width button with a plain reason, so she can tell which one fits.</p>
+<div class="pair phone"><figure><figcaption>Before</figcaption><img src="img/phone-help-before.jpg" alt="Help dialog today with uneven labels"></figure><figure class="after"><figcaption>After</figcaption><img src="img/phone-help-after.jpg" alt="Help dialog with paused note and full-width buttons"></figure></div>
+</div></section>
+
+<section id="reach"><div class="wrap">
+<div class="head"><span class="tag">High · 4 and 8</span><h2>Keep the buttons on screen on phones</h2></div>
+<p class="why">On a Pixel 7 the Say it again, Pause and End buttons fall off the bottom on some cards, "Yes, end it" is hidden after tapping End, and on a small phone Start is below the fold. <b>After:</b> controls are pinned to the bottom, the crowd is shorter, End asks on its own line, and Start stays pinned on short screens. The groups card also uses dice patterns (2 by 2) so she can see four at a glance instead of counting.</p>
+<div class="pairs">
+<div class="pair phone"><figure><figcaption>Before · groups</figcaption><img src="img/phone-lesson-groups-before.jpg" alt="Groups card with buttons cut off at the bottom and dots in a 3 plus 1 layout"></figure><figure class="after"><figcaption>After · groups</figcaption><img src="img/phone-lesson-groups-after.jpg" alt="Groups card with dice patterns and pinned buttons"></figure></div>
+<div class="pair phone"><figure><figcaption>Before · end confirm</figcaption><img src="img/phone-endconfirm-before.jpg" alt="End confirm with Yes end it off screen"></figure><figure class="after"><figcaption>After · end confirm</figcaption><img src="img/phone-endconfirm-after.jpg" alt="End confirm with both buttons visible"></figure></div>
+<div class="pair phone"><figure><figcaption>Before · small phone start</figcaption><img src="img/small-start-before.jpg" alt="Small phone start with Start below the fold"></figure><figure class="after"><figcaption>After · small phone start</figcaption><img src="img/small-start-after.jpg" alt="Small phone start with Start pinned"></figure></div>
+</div>
+</div></section>
+
+<section id="numberline"><div class="wrap">
+<div class="head"><span class="tag">Medium-high · 5</span><h2>A number line that doesn't give the answer away</h2></div>
+<p class="why">Glowy asks "then how many more?" while the card already shows +3 landing on 13. All 21 ticks look the same and the numbers are tiny on a phone. <b>After:</b> only the hop she has done is drawn, the next one is a dashed "+?", bold marks at 0, 5, 10, 15 and 20, and bigger numbers. This needs a small agent change: send the card again after each hop.</p>
+<div class="pair phone"><figure><figcaption>Before · phone</figcaption><img src="img/phone-lesson-math-before.jpg" alt="Number line showing both hops and 13"></figure><figure class="after"><figcaption>After · phone</figcaption><img src="img/phone-lesson-math-after.jpg" alt="Number line with one hop and a dashed plus question mark"></figure></div>
+<div class="pair"><figure><figcaption>Before · MacBook</figcaption><img src="img/mac-lesson-math-before.jpg" alt="MacBook number line today"></figure><figure class="after"><figcaption>After · MacBook</figcaption><img src="img/mac-lesson-math-after.jpg" alt="MacBook number line simplified"></figure></div>
+</div></section>
+
+<section id="thinking"><div class="wrap">
+<div class="head"><span class="tag med">Medium · 6</span><h2>Tell her when Glowy is thinking</h2></div>
+<p class="why">After she answers, the pill says "Your turn, I'm listening" while Glowy is still working out his reply, so she may repeat herself or talk over him. <b>After:</b> a third state, "Glowy is thinking", in lilac with slow dots, driven by the voice agent's own thinking state.</p>
+<div class="pair phone"><figure><figcaption>Before</figcaption><img src="img/thinking-before.jpg" alt="Status says Your turn while Glowy is thinking"></figure><figure class="after"><figcaption>After</figcaption><img src="img/thinking-after.jpg" alt="Status says Glowy is thinking"></figure></div>
+</div></section>
+
+<section id="maclesson"><div class="wrap">
+<div class="head"><span class="tag med">Medium · 7 and 9</span><h2>Fill the LED wall on a MacBook</h2></div>
+<p class="why">The wall is huge but the word is small: 64px tiles in a 330px card. <b>After:</b> 112px tiles, bigger buttons and count. Captions everywhere also lose the striped texture behind them, which is harder to read with dyslexia.</p>
+<div class="pair"><figure><figcaption>Before</figcaption><img src="img/mac-lesson-reading-before.jpg" alt="MacBook reading lesson with small tiles"></figure><figure class="after"><figcaption>After</figcaption><img src="img/mac-lesson-reading-after.jpg" alt="MacBook reading lesson with large tiles"></figure></div>
+</div></section>
+
+<section id="confetti"><div class="wrap">
+<div class="head"><span class="tag low">Low · 11 to 14</span><h2>Polish</h2></div>
+<p class="why">Confetti lands on the win sentence; <b>after</b>, it stays in the top of the screen. Also visible in the pairs above: a "Show time" bar with no numbers instead of "On air", and sentence case for "Admit one · Glowsticks fan seat" and "Glow Up Tour". Not shown: change the prompt's "Tap each sound with me" to "Tap your fingers for each sound", since the tiles can't be tapped.</p>
+<div class="pair phone"><figure><figcaption>Before</figcaption><img src="img/phone-end-before.jpg" alt="End screen with confetti over the text"></figure><figure class="after"><figcaption>After</figcaption><img src="img/phone-end-after.jpg" alt="End screen with confetti above the text"></figure></div>
+</div></section>
+</main>
+<footer><div class="wrap">Checked in headless Chrome at Pixel 7 (412 by 839), small Android (360 by 640) and MacBook (1440 by 900). Not checked: a real phone, live audio and mic, or a screen reader pass.</div></footer>
+</body>
+</html>

@@ -1,0 +1,104 @@
+"use client";
+
+import { useReducer, useRef } from "react";
+import type { AgentMessage } from "@/lesson/messages";
+import { initialLesson, lessonReducer, type LessonState } from "@/lesson/state";
+import { EndScreen } from "./EndScreen";
+import { LessonScreen } from "./LessonScreen";
+import { StartScreen } from "./Start";
+
+const SCENES: Record<string, AgentMessage[]> = {
+  "lesson-reading": [
+    { type: "face", face: "listening" },
+    { type: "card", card: { kind: "word", text: "ship", sounds: ["sh", "i", "p"], lit: 2 } },
+    { type: "caption", text: "Tap each sound with me. What's the next sound?" },
+    { type: "progress", right: 3, total: 8 },
+  ],
+  "lesson-math": [
+    { type: "face", face: "happy" },
+    { type: "outfit", outfit: "dance" },
+    {
+      type: "card",
+      card: { kind: "numberLine", from: 0, to: 20, start: 8, hops: [2, 3], question: "8 + 5 = ?" },
+    },
+    { type: "caption", text: "Eight needs two to make ten. So we hop two, then how many more?" },
+    { type: "progress", right: 5, total: 8 },
+    { type: "warning", minutesLeft: 2 },
+  ],
+  "lesson-groups": [
+    { type: "card", card: { kind: "groups", groups: 3, each: 4, question: "How many in all?" } },
+    { type: "caption", text: "Count by fours with me." },
+  ],
+  "lesson-sentence": [
+    { type: "card", card: { kind: "sentence", text: "The big ship has a chip." } },
+    { type: "caption", text: "Read it with me." },
+    { type: "face", face: "excited" },
+  ],
+  "lesson-serious": [
+    { type: "face", face: "gentle" },
+    { type: "outfit", outfit: "stage" },
+    { type: "serious", on: true },
+    { type: "caption", text: "I'm right here. Thank you for telling me." },
+  ],
+};
+
+function build(screen: string): LessonState {
+  const base = initialLesson(screen === "lesson-math" ? "producer" : "lyric");
+  const messages = SCENES[screen] ?? [];
+  return messages.reduce((s, message) => lessonReducer(s, { type: "agent", message }), base);
+}
+
+export function Preview({ screen }: { screen: string }) {
+  const [state, dispatch] = useReducer(lessonReducer, screen, build);
+  const mouthRef = useRef<HTMLDivElement>(null);
+  if (screen === "start") {
+    return <StartScreen busy={false} failure={null} plan={null} onStart={() => {}} />;
+  }
+  if (screen === "start-plan-math") {
+    return (
+      <StartScreen
+        busy={false}
+        failure={null}
+        plan={{ subject: "math", skillName: "Adding to 20" }}
+        onStart={() => {}}
+      />
+    );
+  }
+  if (screen.startsWith("end")) {
+    return (
+      <EndScreen
+        reason={screen === "end-silence" ? "silence" : "done"}
+        win={
+          screen === "end" ? "You read 7 of 8 words, and you sounded out chop all by yourself." : ""
+        }
+        lit={7}
+        total={8}
+        gentle={screen === "end-gentle"}
+        onDone={() => {}}
+      />
+    );
+  }
+  if (state.end) {
+    return (
+      <EndScreen
+        reason={state.end.reason}
+        win={state.end.win}
+        lit={state.right}
+        total={8}
+        gentle={state.hadSerious}
+        onDone={() => {}}
+      />
+    );
+  }
+  return (
+    <LessonScreen
+      state={state}
+      dispatch={dispatch}
+      link={null}
+      mouthRef={mouthRef}
+      talking={screen === "lesson-math"}
+      title={screen === "lesson-math" ? "Math night" : "Reading night"}
+      onLeave={() => dispatch({ type: "leave", reason: "done" })}
+    />
+  );
+}

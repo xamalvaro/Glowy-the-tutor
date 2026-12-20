@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glowy lesson screen mockup</title>
+<meta name="claude:search" content="A mockup of the Glowy voice tutor app screens styled as a K-pop concert: a lighting truss with coloured beams, an LED wall that shows the lesson with lyric-style subtitles, a stage floor where Glowy performs, and a crowd of fans whose lightsticks light up with each right answer. Start, lesson and end screens on a phone and a laptop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#2a1630;--deep:#120914;--coral:#ff5a6e;--teal:#33c2bd;--sun:#ffd23f;--paper:#fff8ec;--ink:#22141c;--soft:#e8d6df;--help:#7fb0e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff7f3;color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,sans-serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)} h2{font-size:clamp(26px,3.4vw,38px)}
+p{max-width:70ch;margin:0 0 1em}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1300px;margin:0 auto}
+header.band{background:var(--plum);color:#fbeff4}
+header p{color:var(--soft)}
+.ask{background:var(--sun);color:var(--ink);border-radius:14px;padding:14px 18px;max-width:72ch}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,28px);align-items:start}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}}
+.cap{font-size:15px;color:#5b4752;margin-top:8px}
+.frame{width:100%;position:relative;overflow:hidden;border-radius:clamp(14px,2vw,28px);box-shadow:0 0 0 8px #22141c,0 18px 40px -18px #22141c88;background:#000}
+.frame.phone{aspect-ratio:390/800;max-width:360px;margin:8px auto 0}
+.frame.laptop{aspect-ratio:1280/800;margin-top:30px;border-radius:14px}
+.screen{position:absolute;top:0;left:0;transform-origin:0 0;overflow:hidden}
+.phone .screen{width:390px;height:800px}
+.laptop .screen{width:1280px;height:800px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.notes div{background:#fff;border:1px solid #efdcd6;border-radius:16px;padding:14px 16px;font-size:16px}
+
+/* inside the screens: everything is placed on a fixed stage */
+.screen{background:radial-gradient(90% 55% at 50% 30%,#3d1d47 0%,#24122a 50%,var(--deep) 100%);color:#fbeff4;font-family:"Atkinson Hyperlegible",sans-serif}
+.abs{position:absolute}
+.fx{pointer-events:none}
+.chip{font:600 16px Fredoka,sans-serif;border-radius:10px;padding:7px 12px;white-space:nowrap;background:#0b060d;color:var(--sun);border:2px solid #ffd23f55}
+.helpbtn{font:600 17px Fredoka,sans-serif;background:var(--help);color:#10243a;border-radius:999px;padding:10px 16px;border:0;white-space:nowrap}
+.btn{font:600 21px Fredoka,sans-serif;border:0;border-radius:999px;padding:12px 22px;min-height:52px;cursor:pointer;white-space:nowrap}
+.btn.go{background:var(--coral);color:#2a0d16;font-size:26px;padding:16px 34px;box-shadow:0 0 0 4px #ff5a6e44,0 0 30px #ff5a6e66}
+.btn.ghost{background:#0b060dcc;border:3px solid #fbeff4;color:#fbeff4}
+.glowy{display:block;height:auto;filter:drop-shadow(0 0 18px #ffd23f55)}
+.mouth{transform-box:fill-box;transform-origin:center}
+.talking .mouth{animation:talk .17s ease-in-out infinite alternate}
+@keyframes talk{from{transform:scaleY(.3)}to{transform:scaleY(1.3)}}
+.status{display:flex;align-items:center;gap:10px;font:600 19px Fredoka,sans-serif;border-radius:999px;padding:9px 18px;background:var(--teal);color:#062a29;box-shadow:0 0 24px #33c2bd88;white-space:nowrap}
+.wave{display:flex;gap:4px;align-items:center;height:20px}
+.wave b{width:5px;border-radius:3px;background:currentColor;animation:wv .5s ease-in-out infinite alternate}
+.wave b:nth-child(2){animation-delay:.12s}.wave b:nth-child(3){animation-delay:.24s}.wave b:nth-child(4){animation-delay:.36s}
+@keyframes wv{from{height:6px}to{height:20px}}
+@media (prefers-reduced-motion:reduce){.wave b,.talking .mouth{animation:none}}
+
+/* LED wall */
+.led{background:#0b060d;border-radius:10px;padding:8px;box-shadow:0 0 0 4px #2b2030,0 0 0 7px #0b060d,0 0 50px -4px #ff5a6e66;display:flex;flex-direction:column;gap:6px}
+.ledbar{font:600 15px Fredoka,sans-serif;color:var(--sun);display:flex;justify-content:space-between;padding:2px 6px 0;text-shadow:0 0 8px #ffd23f99}
+.sub{font-size:20px;line-height:1.4;letter-spacing:.02em;word-spacing:.12em;text-align:center;color:#fff;padding:4px 10px 6px;background:repeating-linear-gradient(90deg,#ffffff06 0 3px,transparent 3px 6px)}
+.card{background:var(--paper);color:var(--ink);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1}
+.letters{display:flex;gap:10px}
+.letters span{font:700 60px/1 "Atkinson Hyperlegible",sans-serif;width:64px;text-align:center;padding:8px 0 14px;border-radius:12px;background:#fff;border:3px solid #e9dccc;position:relative}
+.letters span.on{border-color:var(--teal);background:#e4f7f6}
+.letters span::after{content:"";position:absolute;left:50%;bottom:-20px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:#d8c9b8}
+.letters span.on::after{background:var(--teal)}
+.cardlabel{font:600 17px Fredoka,sans-serif;color:#7a6a5c}
+.sum{font:700 60px/1 "Atkinson Hyperlegible",sans-serif;letter-spacing:.04em}
+.sum em{font-style:normal;color:var(--coral)}
+
+/* ticket on the start screen */
+.ticket{background:var(--paper);color:var(--ink);border-radius:16px;padding:16px 18px 18px;text-align:center;position:relative;
+  -webkit-mask:radial-gradient(circle 12px at 0 92px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 92px,#0000 98%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 12px at 0 92px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 92px,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket .tour{font:600 15px Fredoka,sans-serif;color:var(--coral);letter-spacing:.02em}
+.ticket h2{font-size:30px;margin:2px 0 4px}
+.ticket .perf{border-top:3px dashed #e3d3c2;margin:12px -18px 12px}
+.pick{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+.pick button{font:600 17px Fredoka,sans-serif;border-radius:999px;padding:9px 16px;min-height:46px;border:3px solid var(--ink);background:#fff;color:var(--ink)}
+.pick button.on{background:var(--sun);border-color:var(--sun)}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Glowy live: the concert look</h1>
+<p>This is direction A, redrawn as a real show. A lighting rig hangs overhead with coloured beams, and the lesson plays on a big LED wall with lyric-style subtitles. Glowy performs on a stage floor between floor monitors, and a crowd of fans waits below. Every right answer makes one more fan light their lightstick.</p>
+<div class="ask"><b>Your call:</b> is this the look to build? Small changes are easy, like the tour name, the fan name, colours, or what the crowd holds. "Glow Up Tour" and the fan name "Glowsticks" are samples, and she could pick her own.</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<div class="row">
+<div><div class="frame phone"><div class="screen" id="s1"></div></div><p class="cap"><b>Start.</b> Her ticket for tonight's show: the lesson, an outfit pick and one big button. The AI notice sits on the ticket.</p></div>
+<div><div class="frame phone"><div class="screen" id="s2"></div></div><p class="cap"><b>Reading lesson, her turn.</b> The word is on the LED wall, Glowy's words run underneath like lyrics, and three fans have lit up so far.</p></div>
+<div><div class="frame phone"><div class="screen" id="s3"></div></div><p class="cap"><b>End.</b> ENCORE on the wall, sparklers, the whole crowd glowing, and one specific, honest win.</p></div>
+</div>
+<div class="frame laptop"><div class="screen" id="s4"></div></div>
+<p class="cap"><b>MacBook, math lesson, Glowy talking.</b> The number line shows make-ten as two hops, 8 + 2 = 10 and then 3 more, with the controls on the sound desk at the bottom right.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Kept from before</h2>
+<div class="notes">
+<div><b>Need help now?</b> is always top right in calm blue. It opens 988, text HOME to 741741, Childhelp and 911.</div>
+<div><b>Say it again</b> replays Glowy's last line. <b>Pause</b> freezes the timer and mic. <b>End</b> asks once before leaving.</div>
+<div><b>The lesson always sits on warm paper</b> in Atkinson Hyperlegible, so the concert lighting never makes words harder to read.</div>
+<div><b>The lights stay still while she thinks.</b> The beams only sweep when something happens, and they stay still if her phone is set to reduce motion.</div>
+<div><b>Serious moments</b> turn the beams off, switch the house lights to a soft blue, and put Glowy in his gentle face and plain outfit.</div>
+</div>
+</div></section>
+
+<script src="glowy.js"></script>
+<script>
+{
+const G = (face, outfit, w, talking) => `<svg class="glowy${talking ? ' talking' : ''}" viewBox="0 0 240 300" style="width:${w}px" aria-hidden="true">${glowySvg(face, outfit)}</svg>`;
+const A = (x, y, html, extra = '') => `<div class="abs" style="left:${x}px;top:${y}px;${extra}">${html}</div>`;
+
+/* lighting truss with hanging cans */
+const truss = (w, y, cans) => {
+  const xs = cans.map(f => f * w);
+  let lattice = '';
+  for (let x = 0; x < w; x += 20) lattice += `M${x} 4 L${x + 10} 20 L${x + 20} 4 `;
+  return `<svg class="abs fx" style="left:0;top:${y}px" width="${w}" height="52" viewBox="0 0 ${w} 52">
+    <rect x="0" y="2" width="${w}" height="4" fill="#5a4a63"/><rect x="0" y="18" width="${w}" height="4" fill="#5a4a63"/>
+    <path d="${lattice}" stroke="#463850" stroke-width="2" fill="none"/>
+    ${xs.map((x, i) => `<g><rect x="${x - 3}" y="22" width="6" height="8" fill="#2b2030"/><path d="M${x - 11} 30 h22 l-4 16 h-14z" fill="#2b2030"/><ellipse cx="${x}" cy="46" rx="7" ry="2.6" fill="${['#ff5a6e', '#33c2bd', '#ffd23f'][i % 3]}"/></g>`).join('')}
+  </svg>`;
+};
+/* coloured beams from each can to the floor */
+const beams = (w, h, y, cans, floorY, focus) => {
+  const cols = ['#ff5a6e', '#33c2bd', '#ffd23f'];
+  return `<svg class="abs fx" style="left:0;top:0;mix-blend-mode:screen" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <defs>${cols.map((c, i) => `<linearGradient id="bm${i}${w}${y}${floorY}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".42"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
+    ${cans.map((f, i) => { const x = f * w, t = focus != null ? focus * w : x + (i % 2 ? -1 : 1) * w * .12, sp = w * .09;
+      return `<polygon points="${x - 5},${y + 46} ${x + 5},${y + 46} ${t + sp},${floorY} ${t - sp},${floorY}" fill="url(#bm${i % 3}${w}${y}${floorY})"/>`; }).join('')}
+  </svg>`;
+};
+/* glossy stage floor with an LED lip */
+const floor = (w, top, lip, inset) => `<svg class="abs fx" style="left:0;top:${top}px" width="${w}" height="${lip - top + 20}" viewBox="0 0 ${w} ${lip - top + 20}">
+  <defs><linearGradient id="fl${w}${top}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2343"/><stop offset="1" stop-color="#1c0f21"/></linearGradient></defs>
+  <polygon points="${inset},0 ${w - inset},0 ${w},${lip - top} 0,${lip - top}" fill="url(#fl${w}${top})"/>
+  <polygon points="${inset},0 ${w - inset},0 ${w - inset + 6},5 ${inset - 6},5" fill="#ffffff22"/>
+  <ellipse cx="${w / 2}" cy="${(lip - top) * .55}" rx="${w * .28}" ry="${(lip - top) * .22}" fill="#ffe98a" opacity=".10"/>
+  <rect x="0" y="${lip - top}" width="${w}" height="18" fill="#0b060d"/>
+  ${Array.from({ length: Math.floor(w / 14) }, (_, i) => `<circle cx="${7 + i * 14}" cy="${lip - top + 9}" r="3" fill="${i % 4 === 0 ? '#ff5a6e' : '#ffd23f'}" opacity="${i % 4 === 0 ? .9 : .7}"/>`).join('')}
+</svg>`;
+/* wedge floor monitor */
+const monitor = (x, y, flip) => A(x, y, `<svg width="56" height="30" viewBox="0 0 56 30" style="${flip ? 'transform:scaleX(-1)' : ''}"><path d="M2 28 L10 4 L54 10 L54 28Z" fill="#0b060d" stroke="#3b2a44" stroke-width="2"/><circle cx="34" cy="19" r="6" fill="#241628"/></svg>`, 'pointer-events:none');
+/* speaker stack */
+const speakers = (x, y, h) => A(x, y, `<svg width="70" height="${h}" viewBox="0 0 70 ${h}">${Array.from({ length: Math.floor(h / 72) }, (_, i) => `<rect x="2" y="${i * 72 + 2}" width="66" height="68" rx="4" fill="#0b060d" stroke="#3b2a44" stroke-width="2"/><circle cx="35" cy="${i * 72 + 36}" r="22" fill="#1a1020"/><circle cx="35" cy="${i * 72 + 36}" r="8" fill="#2b2030"/>`).join('')}</svg>`, 'pointer-events:none');
+/* the crowd: back row of heads, front row of fans holding lightsticks; n fans have lit up */
+const crowd = (w, n, h = 130, total = 8, spread = .92) => {
+  const back = Array.from({ length: Math.round(w / 34) }, (_, i) => { const x = 14 + i * 34 + (i % 2) * 6; return `<circle cx="${x}" cy="${h - 46}" r="12" fill="#1c1120"/><path d="M${x - 20} ${h} Q${x} ${h - 36} ${x + 20} ${h}Z" fill="#1c1120"/>`; }).join('');
+  const span = w * spread, off = (w - span) / 2;
+  const front = Array.from({ length: total }, (_, i) => {
+    const x = off + span * (i + .5) / total, on = i < n, up = on ? 0 : 14, side = 1;
+    const hx = x + side * 16, hy = h - 80 + up;
+    return `${on ? `<circle cx="${hx}" cy="${hy - 22}" r="24" fill="#ffd23f" opacity=".22"/>` : ''}
+      <path d="M${x + side * 8} ${h - 30} L${hx} ${hy + 8}" stroke="#0b060d" stroke-width="9" stroke-linecap="round"/>
+      <rect x="${hx - 3}" y="${hy - 12}" width="6" height="22" rx="3" fill="${on ? '#6b4a75' : '#2b2030'}"/>
+      <circle cx="${hx}" cy="${hy - 20}" r="10" fill="${on ? '#ffd23f' : '#3b2a44'}"/>${on ? `<circle cx="${hx - 3}" cy="${hy - 23}" r="3" fill="#fff8d6"/>` : ''}
+      <circle cx="${x}" cy="${h - 36}" r="15" fill="#0b060d"/><path d="M${x - 26} ${h} Q${x} ${h - 44} ${x + 26} ${h}Z" fill="#0b060d"/>`;
+  }).join('');
+  return `<svg class="fx" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${n} of ${total} right">${back}${front}</svg>`;
+};
+const confetti = (w, h, k) => `<svg class="abs fx" style="left:0;top:0" width="${w}" height="${h}">${Array.from({ length: k }, (_, i) => { const x = (i * 97) % w, y = 60 + (i * 61) % (h * .48), c = ['#ff5a6e', '#33c2bd', '#ffd23f', '#fff'][i % 4]; return `<rect x="${x}" y="${y}" width="9" height="5" rx="1.5" fill="${c}" transform="rotate(${(i * 37) % 180} ${x} ${y})"/>`; }).join('')}</svg>`;
+const sparkler = (x, y) => A(x, y, `<svg width="44" height="110" viewBox="0 0 44 110">${Array.from({ length: 14 }, (_, i) => { const a = -Math.PI / 2 + (i - 6.5) * .11, r = 60 + (i % 3) * 18; return `<line x1="22" y1="104" x2="${22 + r * Math.cos(a)}" y2="${104 + r * Math.sin(a)}" stroke="${i % 2 ? '#ffd23f' : '#fff3b0'}" stroke-width="2" stroke-linecap="round"/>`; }).join('')}<rect x="14" y="100" width="16" height="10" fill="#0b060d"/></svg>`, 'pointer-events:none');
+
+const help = `<button class="helpbtn">Need help now?</button>`;
+const listen = `<div class="status"><span class="wave"><b></b><b></b><b></b><b></b></span>Your turn, I'm listening</div>`;
+const ctrls = `<div style="display:flex;gap:10px"><button class="btn ghost">Say it again</button><button class="btn ghost">Pause</button><button class="btn ghost" style="opacity:.75">End</button></div>`;
+const wordCard = `<div class="card"><div class="cardlabel">Say each sound</div><div class="letters"><span class="on">s</span><span class="on">h</span><span>i</span><span>p</span></div><div style="height:18px"></div></div>`;
+const numberLine = `<div class="card" style="padding:16px 26px">
+  <div class="sum">8 + 5 = <em>?</em></div>
+  <svg viewBox="0 0 700 150" style="width:100%;max-width:700px" aria-label="Number line from 0 to 20. A hop from 8 to 10, then a hop from 10 to 13.">
+    <path d="M284 86 Q317 30 350 86" stroke="#ff5a6e" stroke-width="5" fill="none"/><text x="317" y="34" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="24" fill="#ff5a6e">+2</text>
+    <path d="M350 86 Q399 10 449 86" stroke="#0f8f8b" stroke-width="5" fill="none"/><text x="399" y="22" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="24" fill="#0f8f8b">+3</text>
+    <line x1="20" y1="90" x2="680" y2="90" stroke="#22141c" stroke-width="4"/>
+    ${[...Array(21)].map((_, i) => { const x = 20 + i * 33, big = i === 0 || i === 10 || i === 20, mark = i === 8 || i === 10 || i === 13;
+      return `<line x1="${x}" y1="${big ? 76 : 82}" x2="${x}" y2="${big ? 104 : 98}" stroke="#22141c" stroke-width="${big ? 4 : 2}"/>` + ((big || mark) ? `<text x="${x}" y="134" text-anchor="middle" font-family="Atkinson Hyperlegible" font-weight="700" font-size="${mark ? 30 : 24}" fill="${i === 13 ? '#ff5a6e' : '#22141c'}">${i}</text>` : ''); }).join('')}
+    <circle cx="284" cy="90" r="9" fill="#ffd23f" stroke="#22141c" stroke-width="3"/>
+  </svg></div>`;
+const top = (w, left) => A(14, 14, `<div style="display:flex;justify-content:space-between;align-items:center;width:${w - 28}px">${left}${help}</div>`, 'z-index:5');
+
+const PC = [.12, .37, .63, .88];
+const LC = [.06, .2, .34, .48, .62, .76, .9];
+const S = {
+/* START */
+s1: truss(390, 64, PC) + beams(390, 800, 64, PC, 400, .5)
+  + A(40, 122, `<div class="led" style="width:310px;height:84px;align-items:center;justify-content:center;gap:0"><div style="font:600 30px/1 Fredoka;color:#ffd23f;text-shadow:0 0 12px #ffd23f">GLOW UP TOUR</div><div style="font:600 17px Fredoka;color:#33c2bd;margin-top:6px">Reading night</div></div>`)
+  + floor(390, 300, 404, 44) + monitor(26, 366) + monitor(308, 366, true)
+  + A(105, 172, G('happy', 'lyric', 180, false))
+  + A(20, 438, `<div class="ticket" style="width:350px">
+      <div class="tour">ADMIT ONE · GLOWSTICKS FAN SEAT</div>
+      <h2>Ready for tonight's show?</h2>
+      <div style="font-size:18px;color:#5b4752">Tonight: short words like <b style="color:var(--ink)">ship</b> and <b style="color:var(--ink)">chop</b></div>
+      <div class="perf"></div>
+      <div style="font:600 16px Fredoka;color:#5b4752;margin-bottom:8px">Glowy's outfit</div>
+      <div class="pick"><button class="on">Lyric writer</button><button>Story mode</button></div>
+      <button class="btn go">Start the show</button>
+      <div style="font-size:15px;color:#5b4752;margin-top:12px">Glowy is an AI character Alvaro made for you.</div></div>`)
+  + top(390, `<span class="chip">Tonight · 20 min</span>`),
+/* READING LESSON */
+s2: truss(390, 60, PC) + beams(390, 800, 60, PC, 560)
+  + A(16, 116, `<div class="led" style="width:358px;height:290px"><div class="ledbar"><span>GLOW UP TOUR</span><span>Track 2 · Sounds</span></div>${wordCard}<div class="sub">Tap each sound with me. What's the next sound?</div></div>`)
+  + floor(390, 430, 560, 30) + monitor(30, 516) + monitor(304, 516, true)
+  + A(143, 400, G('listening', 'lyric', 104, false))
+  + A(0, 520, `<div style="width:390px;display:flex;justify-content:center">${listen}</div>`, 'z-index:3')
+  + A(0, 574, crowd(390, 3, 130))
+  + A(0, 702, `<div style="width:390px;text-align:center;font:600 16px Fredoka;color:#ffd23f">3 of 8 Glowsticks lit</div>`)
+  + A(16, 732, ctrls)
+  + top(390, `<span class="chip">12 min left</span>`),
+/* END */
+s3: truss(390, 60, PC) + beams(390, 800, 60, PC, 460) + confetti(390, 800, 34)
+  + A(40, 116, `<div class="led" style="width:310px;height:78px;align-items:center;justify-content:center"><div style="font:600 40px/1 Fredoka;color:#ffd23f;text-shadow:0 0 14px #ffd23f">ENCORE!</div></div>`)
+  + floor(390, 330, 452, 40) + sparkler(14, 338) + sparkler(332, 338)
+  + A(110, 200, G('proud', 'encore', 170, false))
+  + A(24, 468, `<div style="width:342px;text-align:center"><h2 style="font-size:36px;margin:0 0 6px;color:#fff">That's a wrap!</h2><div style="font-size:20px;line-height:1.45;letter-spacing:.02em">You read 7 of 8 words, and you sounded out <b style="color:var(--sun)">chop</b> all by yourself.</div></div>`)
+  + A(0, 580, crowd(390, 8, 130))
+  + A(0, 722, `<div style="width:390px;text-align:center"><button class="btn go">See you tomorrow</button></div>`)
+  + top(390, `<span class="chip">Show complete</span>`),
+/* LAPTOP MATH LESSON */
+s4: truss(1280, 62, LC) + beams(1280, 800, 62, LC, 640)
+  + speakers(1196, 150, 360) + speakers(14, 150, 216)
+  + A(380, 96, `<div class="led" style="width:800px;height:424px"><div class="ledbar"><span>GLOW UP TOUR · Math night</span><span>Track 3 · Make ten</span></div>${numberLine}<div class="sub" style="font-size:23px">Eight needs two to make ten. So we hop two, then how many more?</div></div>`)
+  + floor(1280, 520, 640, 60) + monitor(110, 598) + monitor(320, 598, true)
+  + A(96, 330, G('happy', 'dance', 236, true))
+  + A(0, 656, crowd(840, 5, 144, 8, .92))
+  + A(840, 666, `<div style="background:#0b060d;border:2px solid #3b2a44;border-radius:14px;padding:12px 18px 14px;box-shadow:0 -6px 30px #0008"><div style="display:flex;gap:6px;margin:0 0 12px;height:26px;align-items:flex-end"><span style="font:600 17px Fredoka;color:#ffd23f;margin-right:12px">5 of 8 Glowsticks lit</span>${Array.from({ length: 9 }, (_, i) => `<i style="display:block;width:12px;height:${8 + (i * 7) % 18}px;background:${i % 5 === 0 ? '#ff5a6e' : '#33c2bd'};border-radius:2px;align-self:flex-end;opacity:.8"></i>`).join('')}</div>${ctrls}</div>`)
+  + top(1280, `<span class="chip">Math night · 15 min left</span>`)
+};
+for (const [id, html] of Object.entries(S)) document.getElementById(id).innerHTML = html;
+const fit = () => { for (const s of document.querySelectorAll('.screen')) s.style.transform = `scale(${s.parentElement.clientWidth / s.offsetWidth})`; };
+const ro = new ResizeObserver(fit); ro.observe(document.body); fit();
+}
+</script>
+</body>
+</html>

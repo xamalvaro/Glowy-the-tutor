@@ -1,0 +1,71 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+  flow:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    env:
+      LIVEKIT_VERSION: 1.9.11
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Install LiveKit server
+        run: |
+          curl -sSL "https://github.com/livekit/livekit/releases/download/v${LIVEKIT_VERSION}/livekit_${LIVEKIT_VERSION}_linux_amd64.tar.gz" | tar xz -C "$RUNNER_TEMP" livekit-server
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Start LiveKit and the fake Sheet
+        run: bash e2e/harness/start-services.sh
+      - name: Run the flow e2e
+        run: |
+          source e2e/harness/env.sh
+          npx playwright test e2e/flow.spec.ts --workers=1 --project=macbook
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: flow-report
+          path: |
+            web/test-results
+            ${{ runner.temp }}/livekit.log
+            ${{ runner.temp }}/fake-sheet.log
+
+  agent:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: agent } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      # The cards contract test runs the web zod schemas, so web/ dependencies must be installed.
+      - run: npm ci
+        working-directory: web
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest -q
+
+  apps-script:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps-script } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm run check
