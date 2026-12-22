@@ -31,7 +31,7 @@ Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties a
 
 ## 3. Deepgram, for listening (about 5 min)
 1. Go to deepgram.com and sign up. New accounts get free credit.
-2. In the console, go to **API Keys** and create a key named "glowy" with the Member role. This is `DEEPGRAM_API_KEY`.
+2. In the console, go to **API Keys** and create a key named "glowy": type **Machine** (or **Personal** if that's greyed out), scopes **All products**, expiration **Never**. This is `DEEPGRAM_API_KEY`.
 
 ## 4. ElevenLabs, for Glowy's voice (about 10 min)
 1. Go to elevenlabs.io and sign up. The Starter plan is enough.
@@ -51,8 +51,9 @@ Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties a
    - `SHEET_URL`, `SHEET_SECRET`
    - `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
    - Optional: `LEARNER_NAME`, one first name.
-5. Open the **Actions** tab, pick **Launch Glowy** on the left, and press **Run workflow**. It takes about 10 minutes and does three things in order:
+5. Open the **Actions** tab, pick **Launch Glowy** on the left, and press **Run workflow**. It takes about 10 minutes and does four things in order:
    - checks that every setting is there;
+   - checks that Glowy can speak and hear with your ElevenLabs and Deepgram keys. If one is refused, the error names the setting to fix;
    - runs the six safety conversations against the real model (a few cents). If one fails, Glowy is not launched;
    - builds Glowy on LiveKit Cloud and waits until he's running.
 6. All three green ticks mean Glowy is live. If one is red, open it and send Claude the last lines. GitHub hides your keys in them.

@@ -225,3 +225,10 @@
 - Evidence: offline tests, `ruff` and `mypy --strict` pass. The new wording was not tried on the real model: it needs the key that only GitHub has.
 - Merge danger: two-way door, but it changes when Alvaro gets a note after a session.
 - After merging, you need to: run **Launch Glowy** again.
+
+### 2026-12-22: No more silent Glowy
+- Done: in the first live lesson Glowy joined and never spoke. When Deepgram refuses the connection, LiveKit closes the voice session after about 3 seconds, but the agent stayed in the room. Now it leaves (`_on_close` in `tutor.py`), so the browser says "Glowy can't make it right now". **Launch Glowy** also runs `agent/tests/check_voice_live.py` first: ElevenLabs says a line and Deepgram listens to it, with the real keys and the same settings as a lesson.
+- Evidence: the exact silent screen was reproduced with a local LiveKit server and a refused Deepgram; after the fix the agent leaves at 2.2 seconds, and with working stand-ins it speaks. The check gave the right answer for all four mixes of good and refused keys. Not tried with the real Deepgram or ElevenLabs. That the real cause was Deepgram is likely, not confirmed.
+- Merge danger: two-way door. A launch now stops if either voice service is down.
+- After merging, you need to: run **Launch Glowy** again.
+- Known: if only ElevenLabs fails during a lesson, captions show but there is no sound, and he may stay.
