@@ -100,3 +100,11 @@ test("sound check on a small phone: the button covers none of the words", async 
     expect(go.y + go.height).toBeLessThanOrEqual(740);
   }
 });
+
+test("sound check: nobody cheers when an answer lights a Glowstick", async ({ page }) => {
+  await page.goto("/preview?screen=lesson-soundcheck");
+  await expect(page.getByText("3 of 10 Glowsticks lit")).toBeVisible();
+  await expect(page.locator(".show.lesson.cheer")).toHaveCount(0);
+  await page.goto("/preview?screen=lesson-reading");
+  await expect(page.locator(".show.lesson.cheer")).toHaveCount(1);
+});

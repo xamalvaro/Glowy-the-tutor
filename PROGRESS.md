@@ -13,7 +13,7 @@
 ## Log
 ### 2026-12-22: Sound check, the first-visit placement
 - Done: on the learner's first visit the site opens straight on Glowy's sound check. He asks up to five questions per skill, reading then math, and stops each subject after two misses in a part. The start skill for each goes into the new Placement tab, the Skills tab gets the full ladder, the Plan gets an `auto` row for each subject, and Alvaro gets an email. If she stops half way it carries on next time. Reading and math lessons then take turns. The guardian gets normal lessons plus a button to try it with nothing saved.
-- Evidence: agent 138 tests, Apps Script 111, web 66 unit, 109 screen checks, 17 flow tests against a local LiveKit and the fake Sheet. Not run: a real voice session, and the new live safety cases, which need the real keys (Launch Glowy runs them).
+- Evidence: agent 138 tests, Apps Script 111, web 66 unit, 123 screen checks, 17 flow tests against a local LiveKit and the fake Sheet. Not run: a real voice session, and the new live safety cases, which need the real keys (Launch Glowy runs them).
 - Merge danger: two-way door. The website and agent behave as before until the new Apps Script code is pasted in, so do that last.
 - After merging, you need to: run Launch Glowy, then paste `Code.js` and `lib.js` into the Sheet and deploy a new version.
 - Notes: ADR 0007. New glossary terms: sound check, part, ladder.

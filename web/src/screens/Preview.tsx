@@ -127,6 +127,7 @@ export function Preview({ screen }: { screen: string }) {
       thinking={screen === "lesson-groups"}
       night={screen === "lesson-math" ? "math" : "reading"}
       title={screen === "lesson-soundcheck" ? "Sound check" : undefined}
+      cheers={screen !== "lesson-soundcheck"}
       onLeave={() => dispatch({ type: "leave", reason: "done" })}
     />
   );

@@ -272,6 +272,7 @@ export function Show() {
       micRef={micRef}
       night={subject}
       title={soundCheck ? "Sound check" : undefined}
+      cheers={!soundCheck}
       onLeave={leave}
     />
   );

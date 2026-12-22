@@ -131,6 +131,8 @@ export function statusWords(
 }
 
 /** The crowd line: no "0 of 8" until the first lightstick lights (R2-12). */
-export function sticksLine(lit: number, size: number): string {
+export function sticksLine(lit: number, size: number, forRight = true): string {
+  // In the sound check they light for answering, so it must not say "right".
+  if (lit === 0 && !forRight) return "Your answers light up the Glowsticks";
   return lit === 0 ? "Get one right to light a Glowstick" : `${lit} of ${size} Glowsticks lit`;
 }
