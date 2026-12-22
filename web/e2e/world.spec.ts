@@ -86,16 +86,13 @@ test("a serious moment: only Glowy moves, and only his breathing and blinking", 
   await expect(page.locator(".seats")).toHaveCSS("opacity", "0");
 });
 
-test("Glowy never jumps when he starts or stops talking, listening or thinking", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, "the small screen draws fast enough to catch a one-frame jump");
+/** The fastest his crown and each hand move over every change of turn, in drawing units per ms. */
+async function fastestMoves(page: Page): Promise<number[]> {
   await page.goto("/preview?screen=lesson-live");
   await page.locator(".performer .arm-r").first().waitFor();
   await page.waitForTimeout(700); // let him pop in first
   // Follow his crown and both hands over every change of turn.
-  const fastest = await page.evaluate(async () => {
+  return page.evaluate(async () => {
     const spots = [
       [".puff", 120, 52],
       [".arm-l path", 40, 214],
@@ -130,6 +127,29 @@ test("Glowy never jumps when he starts or stops talking, listening or thinking",
     }
     return top;
   });
+}
+
+test("Glowy never jumps when he starts or stops talking, listening or thinking", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the small screen draws fast enough to catch a one-frame jump");
   // In drawing units (he is 300 tall) per millisecond.
-  for (const speed of fastest) expect(speed).toBeLessThan(FASTEST);
+  for (const speed of await fastestMoves(page)) expect(speed).toBeLessThan(FASTEST);
+});
+
+test("his arms hold still when a busy device starts a blend a moment late", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the small screen draws fast enough to catch a one-frame jump");
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const blend = animate.apply(this, args);
+      blend.startTime = Number(document.timeline.currentTime) + 60;
+      return blend;
+    };
+  });
+  for (const speed of await fastestMoves(page)) expect(speed).toBeLessThan(FASTEST);
 });

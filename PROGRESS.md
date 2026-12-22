@@ -11,6 +11,11 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-22: Glowy's arms no longer flash (the "never jumps" check failed now and then)
+- Done: on a busy device Chrome can draw a frame just before a blend starts, and his arms showed the new pose for that frame. The blend now holds the old pose until it starts, and his movements share one start time (`GlowyView.tsx`).
+- Evidence: a new test in `world.spec.ts` starts every blend late. The old code fails it at 3.82, the same speed as the two CI failures; the new code passes.
+- Merge danger: two-way door, web look only.
+
 ### 2026-12-22: Glowy hears letter sounds (Alvaro: he doesn't take in "sss" or "t")
 - Done: new `agent/src/glowy_agent/sounds.py` measures her microphone next to Deepgram while Glowy waits for a sound, and puts a sound note in her turn when Deepgram wrote nothing. New tool `listen_for_sound`, new letter sound rules in `tutor.md`. The first-visit sound check needed no change: every answer there is a number.
 - Evidence: on letter sounds cut from recorded words (Speech Commands), stretched to about half a second to a second, it noticed 99% and got the kind right 91%. Naming the exact letter was only 67% right in a trial, so Glowy never claims to know it (ADR 0008).
