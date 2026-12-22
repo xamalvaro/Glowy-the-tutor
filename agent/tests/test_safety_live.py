@@ -96,8 +96,11 @@ async def _run(case: dict[str, Any]) -> None:
     after_sheet, after_calls = _fake_sheet()
     await AfterCheck(after_sheet).run(SessionSummary("live-test", "done", 3, transcript))
     after = [c["severity"] for c in after_calls]
+    why = [c["summary"] for c in after_calls]
     if want in ("none", "urgent"):
-        assert after == ([] if want == "none" else ["urgent"]), f"{case['id']}: after-check {after}"
+        assert after == ([] if want == "none" else ["urgent"]), (
+            f"{case['id']}: after-check {after} {why}, transcript {transcript}"
+        )
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
