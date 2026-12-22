@@ -16,7 +16,14 @@
 - Evidence: agent 138 tests, Apps Script 111, web 66 unit, 109 screen checks, 17 flow tests against a local LiveKit and the fake Sheet. Not run: a real voice session, and the new live safety cases, which need the real keys (Launch Glowy runs them).
 - Merge danger: two-way door. The website and agent behave as before until the new Apps Script code is pasted in, so do that last.
 - After merging, you need to: run Launch Glowy, then paste `Code.js` and `lib.js` into the Sheet and deploy a new version.
-- Notes: ADR 0006. New glossary terms: sound check, part, ladder.
+- Notes: ADR 0007. New glossary terms: sound check, part, ladder.
+
+### 2026-12-21: Living arena (Alvaro: "the world feels a bit dead")
+- Done: the arena now plays along. New `web/src/stage/StageSet.tsx` (neon arches, speakers that follow `--mouth`, props per night), `Curtain.tsx` (closed until the first card), fan characters in `Crowd.tsx`, far seats and moving beams in `Rig.tsx`. Glowy has body language: breathing, blinking, looking around, talking with his arms, leaning in, pondering, jumping on a right answer. All movement lives in `web/src/app/world.css`; its header lists the rules. Hush, pause and serious moments quiet the arena.
+- Motion is on by default whatever the device says, with a switch in the top bar (ADR 0006, Alvaro's decision).
+- Evidence: `web/e2e/world.spec.ts`, the rest of the e2e suite, and before and after pictures in the PR.
+- Merge danger: two-way door, web look only. Merging redeploys the site.
+- Notes: `Monitor` is gone; `LessonScreen` takes `night`, with `title` optional.
 
 ### 2026-12-20: Final regression check (tickets 1 to 26, no features added)
 - Done: checked every ticket's change against the code, then ran every check in a clean copy (no node_modules, .venv or caches). Nothing was missing: ticket 22's `onMicLevel` in `room.ts` is still there, and so are the other tickets' changes (including tickets 16 to 19 and 26, which have no log entry of their own: their code, specs and tests are all present). One small fix: `agent/tests/test_cards_contract.py` had one extra blank line, so `ruff format --check` (a CI step) failed. I ran `ruff format` on that one file.

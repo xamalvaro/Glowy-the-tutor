@@ -14,6 +14,10 @@ Use these exact words in specs, file names, functions, Sheet tabs and on screen.
 - **Outfit**: one of six looks: `stage`, `lyric`, `story` (reading), `dance`, `producer` (math), `encore` (wins).
 - **Mouth level**: 0 to 1 loudness of Glowy's voice audio, used to stretch the mouth.
 
+- **Arena**: everything around Glowy: far seats, beams, stage set, curtains and crowd. It never carries letters or numbers.
+- **Hush**: her turn with a card on the wall. The lights soften and hold still so she can read.
+- **Motion switch**: the "Motion" button in the top bar. On by default; off stops all movement.
+
 ## Lessons
 - **Subject**: `reading` or `math`. Comes from the skill id prefix (`R-` or `M-`).
 - **Skill**: one step in the sequence, with a **skill id** such as `R-cvc` or `M-add-20`. Listed in the Skills tab.

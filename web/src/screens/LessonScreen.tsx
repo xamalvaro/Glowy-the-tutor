@@ -17,7 +17,10 @@ import { GlowyView } from "@/stage/GlowyView";
 import { Rig } from "@/stage/Rig";
 import { Crowd } from "@/stage/Crowd";
 import { CardView } from "@/stage/Cards";
-import { Monitor } from "@/stage/Extras";
+import { Curtain } from "@/stage/Curtain";
+import { Burst } from "@/stage/Extras";
+import { MotionSwitch } from "@/stage/MotionSwitch";
+import { StageSet, type Night } from "@/stage/StageSet";
 import { HelpButton } from "./HelpDialog";
 
 export type LessonLink = {
@@ -93,12 +96,14 @@ export function LessonScreen({
   thinking = false,
   hearing = false,
   micRef,
-  title,
+  night,
+  title = night === "math" ? "Math night" : "Reading night",
   onLeave,
 }: {
   state: LessonState;
   dispatch: Dispatch<LessonAction>;
   link: LessonLink | null;
+  /** The stage carries `--mouth`, so Glowy and the speakers move with his voice. */
   mouthRef: RefObject<HTMLDivElement | null>;
   talking: boolean;
   /** Glowy is thinking, from the LiveKit agent state. */
@@ -107,7 +112,9 @@ export function LessonScreen({
   hearing?: boolean;
   /** The pill carries `--mic`, her mic level, for the bars. */
   micRef?: RefObject<HTMLDivElement | null>;
-  title: string;
+  night: Night;
+  /** What the LED wall calls tonight, when it isn't just reading or math night. */
+  title?: string;
   onLeave: () => void;
 }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -136,6 +143,19 @@ export function LessonScreen({
   const lit = litSticks(state.right, state.total);
   const status = statusWords(state.paused, thinking, talking, hearing);
 
+  // What Glowy's body does. The arena goes quiet while there is a card and it is her turn.
+  const doing =
+    state.paused || state.serious
+      ? "resting"
+      : talking && !thinking
+        ? "talking"
+        : hearing
+          ? "hearing"
+          : thinking
+            ? "thinking"
+            : "listening";
+  const hush = state.card !== null && !cheer && (doing === "listening" || doing === "hearing");
+
   const setPaused = (on: boolean) => {
     dispatch({ type: "paused", on });
     link?.send({ type: "pause", on });
@@ -161,7 +181,7 @@ export function LessonScreen({
 
   return (
     <main
-      className={`show lesson${state.paused ? " is-paused" : ""}${state.serious ? " serious" : ""}${cheer ? " cheer" : ""}`}
+      className={`show lesson${state.paused ? " is-paused" : ""}${state.serious ? " serious" : ""}${cheer ? " cheer" : ""}${hush ? " hush" : ""}`}
     >
       <Rig />
       <h1 className="sr-only">{title}</h1>
@@ -171,6 +191,7 @@ export function LessonScreen({
         ) : (
           <ShowTimeChip />
         )}
+        <MotionSwitch />
         <HelpButton
           forward={state.serious}
           pausedNote={helpOpen}
@@ -189,7 +210,10 @@ export function LessonScreen({
         ) : state.paused ? (
           <PausedCard />
         ) : (
-          <CardView card={state.card} />
+          <div className="board">
+            <CardView card={state.card} />
+            <Curtain open={state.card !== null} />
+          </div>
         )}
         {/* No live region: Glowy's voice already says the caption, so a screen reader would say it twice. */}
         <p className="sub">{state.caption || "\u00a0"}</p>
@@ -198,16 +222,9 @@ export function LessonScreen({
         )}
       </section>
 
-      <section className="onstage">
-        <div className="floor" aria-hidden="true" />
-        <Monitor />
-        <Monitor flip />
-        <GlowyView
-          face={state.face}
-          outfit={state.outfit}
-          mouthRef={mouthRef}
-          className="performer"
-        />
+      <div ref={mouthRef} className={`onstage is-${doing}`}>
+        <StageSet night={night} />
+        <GlowyView face={state.face} outfit={state.outfit} className="performer" />
         <div
           ref={micRef}
           role="status"
@@ -221,7 +238,8 @@ export function LessonScreen({
           </span>
           <span>{status}</span>
         </div>
-      </section>
+        {cheer && !state.serious && <Burst />}
+      </div>
 
       {!state.serious && (
         <div className="crowdbox">

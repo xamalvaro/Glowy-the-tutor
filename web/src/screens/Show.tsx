@@ -270,7 +270,8 @@ export function Show() {
       thinking={thinking}
       hearing={hearing}
       micRef={micRef}
-      title={soundCheck ? "Sound check" : subject === "math" ? "Math night" : "Reading night"}
+      night={subject}
+      title={soundCheck ? "Sound check" : undefined}
       onLeave={leave}
     />
   );

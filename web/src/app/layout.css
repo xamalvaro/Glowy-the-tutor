@@ -94,8 +94,7 @@
   .lesson .performer {
     width: clamp(70px, 22vh, 100px);
   }
-  .lesson .onstage .floor,
-  .lesson .onstage .monitor {
+  .lesson .onstage .set {
     display: none;
   }
   .lesson > .crowdbox {

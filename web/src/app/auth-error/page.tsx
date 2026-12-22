@@ -1,5 +1,6 @@
 import { signIn, signOut } from "@/auth";
 import { GlowyView } from "@/stage/GlowyView";
+import { StageSet } from "@/stage/StageSet";
 import { Rig } from "@/stage/Rig";
 import "../flow.css";
 
@@ -13,7 +14,7 @@ export default function AuthError() {
         <div className="marquee-sub">Glowy is getting ready</div>
       </section>
       <section className="startstage">
-        <div className="floor" aria-hidden="true" />
+        <StageSet night="reading" />
         <GlowyView face="gentle" outfit="stage" className="hero" />
       </section>
       <section className="ticket">

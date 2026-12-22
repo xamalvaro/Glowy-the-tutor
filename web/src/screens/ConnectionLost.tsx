@@ -1,4 +1,5 @@
 import { GlowyView } from "@/stage/GlowyView";
+import { MotionSwitch } from "@/stage/MotionSwitch";
 import { Rig } from "@/stage/Rig";
 import { HelpButton } from "./HelpDialog";
 import "@/app/flow.css";
@@ -28,6 +29,7 @@ export function ConnectionLost({ kind, onRetry }: { kind: LostKind; onRetry: () 
       <Rig />
       <header className="topbar">
         <span className="chip">{t.chip}</span>
+        <MotionSwitch />
         <HelpButton />
       </header>
       <section className="endstage">

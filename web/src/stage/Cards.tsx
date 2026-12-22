@@ -6,11 +6,8 @@ import "@/app/cards.css";
 /** What is on the LED wall: warm paper with big Atkinson Hyperlegible text. */
 export function CardView({ card }: { card: ScreenCard | null }) {
   if (!card) {
-    return (
-      <div className="card card-idle">
-        <div className="card-label">Tonight&apos;s show is about to start</div>
-      </div>
-    );
+    // The closed curtain covers this and says the show is about to start.
+    return <div className="card card-idle" />;
   }
   switch (card.kind) {
     case "word":

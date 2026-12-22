@@ -58,7 +58,7 @@ Card limits (both sides refuse anything bigger, and the agent checks before it t
 `{type: "repeat"}` (Say it again; the agent ignores a repeat within 3 s of the last) · `{type: "pause", on: boolean}` · `{type: "end"}`
 
 ## Sound check (placement)
-Glowy runs it by voice on the learner's first visit. Why it works this way: `docs/adr/0006-sound-check.md`.
+Glowy runs it by voice on the learner's first visit. Why it works this way: `docs/adr/0007-sound-check.md`.
 
 | action | Request fields | Reply fields |
 |---|---|---|

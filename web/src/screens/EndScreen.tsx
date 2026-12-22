@@ -1,8 +1,10 @@
 import type { EndReason } from "@/lesson/messages";
 import { GlowyView } from "@/stage/GlowyView";
+import { StageSet } from "@/stage/StageSet";
 import { Rig } from "@/stage/Rig";
 import { Crowd } from "@/stage/Crowd";
 import { Confetti, Sparkler } from "@/stage/Extras";
+import { MotionSwitch } from "@/stage/MotionSwitch";
 import { HelpButton } from "./HelpDialog";
 import "@/app/endings.css";
 
@@ -68,11 +70,12 @@ export function EndScreen({
   const celebrate = !gentle && (reason === "done" || reason === "time" || reason === "daily_limit");
   const shown = Math.min(lit, total);
   return (
-    <main className={`show end${gentle ? " serious" : ""}`}>
+    <main className={`show end${gentle ? " serious" : ""}${celebrate ? " cheer" : ""}`}>
       <Rig />
       {celebrate && <Confetti />}
       <header className="topbar">
         <span className="chip">{t.chip}</span>
+        <MotionSwitch />
         <HelpButton forward={gentle} />
       </header>
       {celebrate && (
@@ -81,6 +84,7 @@ export function EndScreen({
         </section>
       )}
       <section className="endstage">
+        {celebrate && <StageSet />}
         {celebrate && <Sparkler />}
         <GlowyView
           face={gentle ? "gentle" : celebrate ? "proud" : "happy"}

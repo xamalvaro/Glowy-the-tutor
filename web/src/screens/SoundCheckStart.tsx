@@ -1,6 +1,8 @@
 import type { StartFailure } from "@/lesson/room";
 import { GlowyView } from "@/stage/GlowyView";
+import { MotionSwitch } from "@/stage/MotionSwitch";
 import { Rig } from "@/stage/Rig";
+import { StageSet } from "@/stage/StageSet";
 import { rememberFirstVisit } from "./FirstVisit";
 import { HelpButton } from "./HelpDialog";
 import { FAILURE_TEXT, MIC_STEPS } from "./Start";
@@ -29,6 +31,7 @@ export function SoundCheckStart({
       <Rig />
       <header className="topbar">
         <span className="chip">Sound check</span>
+        <MotionSwitch />
         <HelpButton />
       </header>
       <section className="marquee led" aria-label="Show name">
@@ -36,7 +39,7 @@ export function SoundCheckStart({
         <div className="marquee-sub">Sound check</div>
       </section>
       <section className="startstage">
-        <div className="floor" aria-hidden="true" />
+        <StageSet night="reading" />
         <GlowyView face={resuming ? "happy" : "excited"} outfit="stage" className="hero" />
       </section>
       <section className="ticket firstvisit" aria-labelledby="soundcheck-title">
