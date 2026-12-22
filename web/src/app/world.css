@@ -441,8 +441,11 @@
   position: relative;
   align-self: stretch;
   overflow: hidden;
-  margin: 0 -14px;
-  padding-top: calc(var(--fan) * 0.16);
+  /* Headroom for a jumping fan's lightstick, without pushing the crowd down the page. */
+  --headroom: calc(var(--fan) * 0.36);
+  margin: calc(var(--headroom) * -1) -14px 0;
+  padding-top: calc(var(--fan) * 0.16 + var(--headroom));
+  pointer-events: none;
 }
 .crowdbox {
   align-items: stretch;
@@ -800,7 +803,7 @@
 @media (min-width: 900px) {
   .crowd {
     --fan: clamp(76px, 15vh, 150px);
-    margin: 0 calc(50% - 50vw);
+    margin-inline: calc(50% - 50vw);
     width: 100vw;
   }
   .backrow {
@@ -816,7 +819,7 @@
   .end .crowd {
     --fan: 84px;
     width: auto;
-    margin: 0;
+    margin-inline: 0;
   }
 }
 /* A phone on its side has no room for scenery. */
@@ -824,7 +827,7 @@
   .crowd {
     --fan: 40px;
     width: auto;
-    margin: 0;
+    margin-inline: 0;
   }
   .start > .crowd {
     display: none;
