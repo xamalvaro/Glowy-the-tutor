@@ -1,0 +1,216 @@
+"""Hearing a letter sound ("sss", "t") that isn't a word (ADR 0008).
+
+Speech-to-text only writes words, so a lone sound came back as nothing and Glowy kept waiting.
+While Glowy is waiting for a sound, `SoundEars` measures her microphone too. If the transcriber
+stays silent about what she said, it puts a short note in her turn: how long the sound was and
+whether her voice was in it. It never claims to know which letter it was. Audio is measured in
+memory, a hundredth of a second at a time, and never kept or sent anywhere.
+"""
+
+import asyncio
+from collections import deque
+from collections.abc import AsyncIterable, AsyncIterator, Callable
+from typing import Final, Literal
+
+import numpy as np
+from livekit import rtc
+from livekit.agents import LanguageCode, stt, utils
+from numpy.typing import NDArray
+
+NOTE_START: Final = "(She made a sound, not a word:"
+
+STEP_S: Final = 0.01
+WINDOW_S: Final = 0.03
+LOUDER_DB: Final = 10.0  # this far above the room's own noise counts as a sound
+# Browsers mute the background, but let it through for about 0.3 s after each sound. That tail is
+# far quieter than the sound itself, and would turn a "t" into something long.
+TAIL_DB: Final = 25.0
+QUIETEST_DB: Final = -58.0  # nothing below this counts, however quiet the room is
+FLOOR_STEPS: Final = 300  # the room's noise is judged over the last 3 s
+MIN_SOUND_S: Final = 0.03  # a "t" is tiny; anything shorter is a click
+JOIN_S: Final = 0.08  # a dip this short is still the same sound
+LONG_S: Final = 0.25
+DONE_S: Final = 1.2  # this much quiet after a sound means she has finished
+MAX_SOUNDS: Final = 6
+# A voice is mostly low and a hiss mostly high. Voiced when the low side is this much louder.
+# Measured on 2,400 letter sounds cut from recorded words: right for about 93 in 100.
+VOICED_DB: Final = 6.0
+TUNED_AT_HZ: Final = 16000
+
+Kind = Literal["long airy", "short airy", "long voiced", "short voiced"]
+_LIKE: Final[dict[Kind, str]] = {
+    "long airy": "long and airy with no voice in it, like s, f, sh, th or h",
+    "short airy": "a short puff with no voice in it, like t, p, k or ch",
+    "long voiced": "long with her voice in it, like m, n, l, r, v, z or a vowel",
+    "short voiced": "short with her voice in it, like b, d, g, j or a quick vowel",
+}
+
+
+def is_note(text: str) -> bool:
+    return text.startswith(NOTE_START)
+
+
+def describe(kinds: list[Kind]) -> str:
+    """What the tutor reads as her turn."""
+    return f"{NOTE_START} {'; then '.join(_LIKE[kind] for kind in kinds)}.)"
+
+
+def _decibels(samples: NDArray[np.float32]) -> float:
+    return float(10 * np.log10(np.mean(samples**2) + 1e-10))
+
+
+class SoundMeter:
+    """Finds separate sounds in the audio it is given. Time is counted in audio, not on a clock."""
+
+    def __init__(self) -> None:
+        self._rate = 0
+        self._waiting: NDArray[np.float32] = np.zeros(0, np.float32)
+        # Two measures of loudness, each with its own floor: "mmm" is all low, "sss" all high.
+        self._floors: tuple[deque[float], deque[float]] = (
+            deque(maxlen=FLOOR_STEPS),
+            deque(maxlen=FLOOR_STEPS),
+        )
+        self.reset()
+
+    def reset(self) -> None:
+        """Forget the sounds so far, but not how noisy the room is."""
+        self.kinds: list[Kind] = []
+        self.quiet_s = 0.0
+        self._steps: list[tuple[float, float]] = []  # loudness, and low minus high
+
+    @property
+    def finished(self) -> bool:
+        return bool(self.kinds) and self.quiet_s >= DONE_S
+
+    def push(self, frame: rtc.AudioFrame) -> None:
+        if frame.sample_rate != self._rate:
+            self._rate = frame.sample_rate
+            self._waiting = np.zeros(0, np.float32)
+        samples = np.frombuffer(frame.data, np.int16).astype(np.float32) / 32768
+        if frame.num_channels > 1:
+            samples = samples.reshape(-1, frame.num_channels).mean(axis=1)
+        audio = np.concatenate([self._waiting, samples])
+        step, size = int(self._rate * STEP_S), int(self._rate * WINDOW_S)
+        at = 0
+        while at + size <= len(audio):
+            self._measure(audio[at : at + size], step)
+            at += step
+        self._waiting = audio[at:]
+
+    def _measure(self, window: NDArray[np.float32], step: int) -> None:
+        newest = window[-step - 1 :]
+        low = _decibels(newest - window.mean())
+        # The change from sample to sample drops rumble. Scaled so any sample rate reads the same.
+        high = _decibels(np.diff(newest) * (self._rate / TUNED_AT_HZ))
+        louder = [self._is_louder(*pair) for pair in zip((low, high), self._floors, strict=True)]
+        if any(louder):
+            self._steps.append((max(low, high), low - high))
+            self.quiet_s = 0.0
+            return
+        self.quiet_s += STEP_S
+        if self._steps and self.quiet_s >= JOIN_S:
+            self._close()
+
+    def _is_louder(self, level: float, floor: deque[float]) -> bool:
+        room = float(np.percentile(floor, 20)) if floor else level
+        floor.append(level)
+        return level > max(room + LOUDER_DB, QUIETEST_DB)
+
+    def _close(self) -> None:
+        steps, self._steps = self._steps, []
+        peak = max(level for level, _ in steps)
+        tilts = [tilt for level, tilt in steps if level >= peak - TAIL_DB]
+        length = len(tilts) * STEP_S
+        if length < MIN_SOUND_S or len(self.kinds) >= MAX_SOUNDS:
+            return
+        voiced = float(np.median(tilts)) >= VOICED_DB
+        if length >= LONG_S:
+            self.kinds.append("long voiced" if voiced else "long airy")
+        else:
+            self.kinds.append("short voiced" if voiced else "short airy")
+
+
+class SoundEars:
+    """Sits beside the transcriber. Words always win: a note is only added when there are none."""
+
+    def __init__(self, her_turn: Callable[[], bool]) -> None:
+        self._her_turn = her_turn
+        self._meter = SoundMeter()
+        self._waiting_for_sound = False
+        self._in_turn = False  # the transcriber has heard speech start, and not yet end
+
+    def wait_for_sound(self) -> None:
+        self._meter.reset()
+        self._waiting_for_sound = True
+
+    async def listen(
+        self,
+        audio: AsyncIterable[rtc.AudioFrame],
+        transcribe: Callable[[AsyncIterable[rtc.AudioFrame]], AsyncIterable[stt.SpeechEvent | str]],
+    ) -> AsyncIterator[stt.SpeechEvent | str]:
+        """The transcriber's events, plus a turn of our own for a sound it didn't write down."""
+        events = utils.aio.Chan[stt.SpeechEvent | str]()
+
+        async def measured() -> AsyncIterator[rtc.AudioFrame]:
+            async for frame in audio:
+                note = self._hear(frame)
+                if note is not None:
+                    events.send_nowait(stt.SpeechEvent(stt.SpeechEventType.START_OF_SPEECH))
+                    events.send_nowait(note)
+                    events.send_nowait(stt.SpeechEvent(stt.SpeechEventType.END_OF_SPEECH))
+                yield frame
+
+        async def pump() -> None:
+            try:
+                async for event in transcribe(measured()):
+                    note = self._words(event)
+                    if note is not None:
+                        events.send_nowait(note)
+                    events.send_nowait(event)
+            finally:
+                events.close()
+
+        pumping = asyncio.create_task(pump())
+        try:
+            async for event in events:
+                yield event
+            await pumping  # a transcriber that failed must still fail loudly
+        finally:
+            await utils.aio.cancel_and_wait(pumping)
+
+    def _hear(self, frame: rtc.AudioFrame) -> stt.SpeechEvent | None:
+        if not self._her_turn():
+            self._meter.reset()  # his own voice from her speakers is not her answer
+            return None
+        # Measured on every turn of hers, so the room's own noise is known before the first sound.
+        self._meter.push(frame)
+        if not self._waiting_for_sound:
+            self._meter.reset()
+            return None
+        if self._in_turn or not self._meter.finished:
+            return None
+        return self._take_note()
+
+    def _words(self, event: stt.SpeechEvent | str) -> stt.SpeechEvent | None:
+        """Follow the transcriber. Returns a note when it ends a turn without any words."""
+        if isinstance(event, str):
+            return None
+        if event.type == stt.SpeechEventType.START_OF_SPEECH:
+            self._in_turn = True
+        elif event.type == stt.SpeechEventType.FINAL_TRANSCRIPT:
+            if any(option.text.strip() for option in event.alternatives):
+                self._waiting_for_sound = False
+        elif event.type == stt.SpeechEventType.END_OF_SPEECH:
+            self._in_turn = False
+            if self._waiting_for_sound and self._meter.kinds:
+                return self._take_note()
+        return None
+
+    def _take_note(self) -> stt.SpeechEvent:
+        text = describe(self._meter.kinds)
+        self._waiting_for_sound = False
+        self._meter.reset()
+        return stt.SpeechEvent(
+            stt.SpeechEventType.FINAL_TRANSCRIPT,
+            alternatives=[stt.SpeechData(language=LanguageCode("en"), text=text, confidence=1.0)],
+        )

@@ -1,0 +1,6 @@
+# 0008: Letter sounds are noticed, not graded
+Status: accepted
+Context: Deepgram Flux writes down words. A lone "sss" or "t" gives no words, and the voice detector (Silero) also missed most sounds made without the voice: it noticed 33% of s, 27% of t and 7% of k and f in our test. Glowy kept waiting, so sounding out didn't work.
+Decision: When Glowy asks for a sound he calls `listen_for_sound`. The agent then measures the microphone itself, next to Deepgram. If Deepgram writes nothing, her turn becomes a short note: long or short, with or without her voice. Glowy accepts a sound that fits what he asked for, and checks what she knows with whole words. Lone sounds are never scored.
+Why not name the letter: a small model trained on about 17 thousand sounds from recorded words was right 67% of the time, and mixed up f and th most. Telling a learner with dyslexia that a right sound was wrong does more harm than not grading it.
+Consequences: No new service, no extra cost, and her voice goes nowhere new. Audio is measured in memory and not kept. "s" and "sh" look the same to Glowy, and so do "b" and "d". Telling them apart would need a pronunciation service, which means a new company hearing her voice, so that is Alvaro's choice.

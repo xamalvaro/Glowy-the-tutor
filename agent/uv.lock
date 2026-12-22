@@ -700,6 +700,7 @@ dependencies = [
     { name = "livekit-plugins-deepgram" },
     { name = "livekit-plugins-elevenlabs" },
     { name = "livekit-plugins-silero" },
+    { name = "numpy" },
     { name = "pyyaml" },
 ]
 
@@ -719,6 +720,7 @@ requires-dist = [
     { name = "livekit-plugins-deepgram", specifier = ">=1.9" },
     { name = "livekit-plugins-elevenlabs", specifier = ">=1.9" },
     { name = "livekit-plugins-silero", specifier = ">=1.9" },
+    { name = "numpy", specifier = ">=2" },
     { name = "pyyaml", specifier = ">=6.0.5" },
 ]
 

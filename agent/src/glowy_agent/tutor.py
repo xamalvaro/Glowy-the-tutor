@@ -6,7 +6,7 @@ import logging
 import os
 import re
 import uuid
-from collections.abc import AsyncIterable, Awaitable, Callable
+from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -19,6 +19,7 @@ from livekit.agents import (
     RunContext,
     function_tool,
     llm,
+    stt,
 )
 from livekit.agents.types import FlushSentinel
 from livekit.agents.voice import (
@@ -45,6 +46,7 @@ from glowy_agent.limits import (
 from glowy_agent.placement import PlacementRun
 from glowy_agent.prompt import load_placement_prompt, load_prompt
 from glowy_agent.sheet import Placement, Plan, SheetClient
+from glowy_agent.sounds import SoundEars
 from glowy_agent.tools import Attempt, Toolbox
 
 log = logging.getLogger("glowy.tutor")
@@ -142,6 +144,28 @@ class GlowyVoice(Agent):
 
 class GlowyAgent(GlowyVoice):
     """Glowy in a lesson."""
+
+    def __init__(
+        self, instructions: str, tools_box: Toolbox, publisher: messages.Publisher
+    ) -> None:
+        super().__init__(instructions, tools_box, publisher)
+        self._sound_ears = SoundEars(lambda: self.session.agent_state == "listening")
+
+    async def stt_node(
+        self, audio: AsyncIterable[rtc.AudioFrame], model_settings: ModelSettings
+    ) -> AsyncIterator[stt.SpeechEvent | str]:
+        """Words from the transcriber, plus a note for a letter sound it can't write down."""
+        async for event in self._sound_ears.listen(
+            audio, lambda heard: Agent.default.stt_node(self, heard, model_settings)
+        ):
+            yield event
+
+    @function_tool
+    async def listen_for_sound(self, context: RunContext[None]) -> str:
+        """Call right before you ask her to make a letter sound (like sss or t) instead of a
+        word, every time. Without it a lone sound can't reach you."""
+        self._sound_ears.wait_for_sound()
+        return "Ready. Ask her for the sound now."
 
     @function_tool
     async def log_result(

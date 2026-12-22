@@ -50,7 +50,7 @@ The start screen calls `GET /api/plan`. With a plan, the subject is fixed to the
 | `warning` | `minutesLeft` | update the time chip |
 | `serious` | `on: boolean` | beams off, blue house lights, help button forward |
 | `end` | `reason ("done"|"time"|"silence"|"daily_limit"|"guardian"), win` | end screen |
-| `heard` | `text` (her final transcript of one turn, at most 80 characters; ticket 22) | show a small "You said: …" chip under the caption until Glowy speaks again |
+| `heard` | `text` (her final transcript of one turn, at most 80 characters; ticket 22; `a sound` when she made a letter sound instead of a word) | show a small "You said: …" chip under the caption until Glowy speaks again |
 
 Card limits (both sides refuse anything bigger, and the agent checks before it tells the model "shown"): numberLine numbers are whole numbers within ±1000, `to - from` is 1 to 200, at most 20 hops, and `start` plus every running total of `hops` stays within `from`..`to`; groups: `groups` 1–12 and `each` 1–12; word: 1–20 `sounds`, each 1–20 characters, `lit` 0..number of sounds; text fields at most 400 characters.
 
