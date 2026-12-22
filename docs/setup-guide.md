@@ -31,7 +31,8 @@ Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties a
 
 ## 3. Deepgram, for listening (about 5 min)
 1. Go to deepgram.com and sign up. New accounts get free credit.
-2. In the console, go to **API Keys** and create a key named "glowy": type **Machine** (or **Personal** if that's greyed out), scopes **All products**, expiration **Never**. This is `DEEPGRAM_API_KEY`.
+2. In the console, open **Settings > API Keys** and select **Create a New API Key**. Name it "glowy" and set it to never expire. Leave the role on **Default**, which is all Glowy needs. Copy the key before you close the window, because it's shown only once. This is `DEEPGRAM_API_KEY`.
+   - Check that the page says Deepgram. Keys from similar services, such as Gladia, don't work here.
 
 ## 4. ElevenLabs, for Glowy's voice (about 10 min)
 1. Go to elevenlabs.io and sign up. The Starter plan is enough.
