@@ -4,6 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 const moving = (page: Page) =>
   page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
 
+/** Quicker than this and a movement reads as a jump. */
+const FASTEST = 0.9;
+
 test.describe("motion switch, on a device that asks for reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -43,7 +46,10 @@ test("Glowy's body moves, not just his mouth", async ({ page }) => {
       page
         .locator(`.performer ${part}`)
         .first()
-        .evaluate((el) => getComputedStyle(el).transform);
+        .evaluate((el) => {
+          const s = getComputedStyle(el);
+          return `${s.rotate} ${s.transform}`;
+        });
     const before = await pose();
     await expect.poll(pose, { message: part }).not.toBe(before);
   }
@@ -78,4 +84,52 @@ test("a serious moment: only Glowy moves, and only his breathing and blinking", 
   expect(visible).toEqual([]);
   await expect(page.locator(".beams")).toHaveCSS("opacity", "0");
   await expect(page.locator(".seats")).toHaveCSS("opacity", "0");
+});
+
+test("Glowy never jumps when he starts or stops talking, listening or thinking", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the small screen draws fast enough to catch a one-frame jump");
+  await page.goto("/preview?screen=lesson-live");
+  await page.locator(".performer .arm-r").first().waitFor();
+  await page.waitForTimeout(700); // let him pop in first
+  // Follow his crown and both hands over every change of turn.
+  const fastest = await page.evaluate(async () => {
+    const spots = [
+      [".puff", 120, 52],
+      [".arm-l path", 40, 214],
+      [".arm-r path", 200, 214],
+    ] as const;
+    const scale = document.querySelector(".performer svg")!.getBoundingClientRect().width / 240;
+    // A hand is wherever the arm's line ends, so a redrawn arm counts too.
+    const where = () =>
+      spots.map(([part, x, y]) => {
+        const el = document.querySelector<SVGGraphicsElement>(`.performer ${part}`)!;
+        const at =
+          el instanceof SVGPathElement
+            ? el.getPointAtLength(el.getTotalLength())
+            : new DOMPoint(x, y);
+        return new DOMPoint(at.x, at.y).matrixTransform(el.getScreenCTM()!);
+      });
+    const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
+    let time = await frame();
+    let before = where();
+    const start = time;
+    const top = spots.map(() => 0);
+    while (time - start < 7200) {
+      const now = await frame();
+      const after = where();
+      const ms = Math.max(now - time, 16);
+      after.forEach((p, i) => {
+        const moved = Math.hypot(p.x - before[i]!.x, p.y - before[i]!.y) / scale;
+        top[i] = Math.max(top[i]!, moved / ms);
+      });
+      time = now;
+      before = after;
+    }
+    return top;
+  });
+  // In drawing units (he is 300 tall) per millisecond.
+  for (const speed of fastest) expect(speed).toBeLessThan(FASTEST);
 });

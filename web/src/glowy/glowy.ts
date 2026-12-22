@@ -21,7 +21,7 @@ type Pose = "up" | "down" | "wave" | "chin";
 type Point = [number, number];
 /** An arm turns at the shoulder; what the hand holds is drawn later but turns with it. */
 const armPart = (side: "l" | "r", inner: string): string =>
-  inner && `<g class="arm arm-${side}">${inner}</g>`;
+  inner && `<g class="arm arm-${side}"><g class="swing">${inner}</g></g>`;
 type EyeKind = "oval" | "star" | "arc" | "closed" | "round" | "up" | "soft";
 type MouthKind = "smile" | "grin" | "o" | "flat" | "small" | "wobble" | "smirk";
 interface FaceStyle {
@@ -167,6 +167,32 @@ const extra = (t: string): string =>
   )[t] ?? "";
 /** Open eyes blink. Stars, smiles and closed eyes would look wrong squashed. */
 const BLINKS = new Set<FaceStyle["eyes"]>(["oval", "round", "up", "soft"]);
+const SHOULDERS: [Point, Point] = [
+  [58, 174],
+  [182, 174],
+];
+/** How an arm in its new pose has to be turned (degrees) and stretched to look like the old pose. */
+type ArmChange = { turn: number; stretch: number };
+/** What it takes to blend from one face to the next: both arms, and the old face's two colours. */
+export function faceChange(
+  from: Face,
+  to: Face,
+): { arms: [ArmChange, ArmChange]; was: [string, string] } {
+  const arm = (i: 0 | 1): ArmChange => {
+    const reach = (f: Face): { angle: number; length: number } => {
+      const x = HANDS[EX[f].pose][i][0] - SHOULDERS[i][0];
+      const y = HANDS[EX[f].pose][i][1] - SHOULDERS[i][1];
+      return { angle: (Math.atan2(y, x) * 180) / Math.PI, length: Math.hypot(x, y) };
+    };
+    const [old, next] = [reach(from), reach(to)];
+    return {
+      // The short way round, so an arm never swings through his face.
+      turn: ((((old.angle - next.angle + 180) % 360) + 360) % 360) - 180,
+      stretch: old.length / next.length,
+    };
+  };
+  return { arms: [arm(0), arm(1)], was: EX[from].g };
+}
 let uid = 0;
 /** Inner SVG markup for Glowy in a 240x300 viewBox. The mouth carries class="mouth" so callers can stretch it. */
 export function glowySvg(ek: Face, o: Outfit): string {
@@ -222,8 +248,8 @@ export function glowySvg(ek: Face, o: Outfit): string {
       .join("");
   }
   return (
-    `<defs><radialGradient id="${id}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${e.g[0]}"/><stop offset="1" stop-color="${e.g[1]}"/></radialGradient></defs>` +
-    `<circle cx="120" cy="128" r="108" fill="${e.g[1]}" opacity=".16"/>` +
+    `<defs><radialGradient id="${id}" cx=".38" cy=".32" r=".8"><stop class="tint-light" offset="0" stop-color="${e.g[0]}"/><stop class="tint" offset="1" stop-color="${e.g[1]}"/></radialGradient></defs>` +
+    `<circle class="tint" cx="120" cy="128" r="108" fill="${e.g[1]}" opacity=".16"/>` +
     back +
     `<rect x="104" y="196" width="32" height="96" rx="12" fill="${D}"/><rect x="104" y="214" width="32" height="10" fill="${stripe}"/><rect x="104" y="240" width="32" height="10" fill="${stripe}"/><rect x="126" y="196" width="10" height="96" rx="5" fill="#000" opacity=".25"/>` +
     (o === "story" ? back.split("</path>")[0] + "</path>" : "") +
@@ -233,7 +259,7 @@ export function glowySvg(ek: Face, o: Outfit): string {
       .map((d, i) =>
         armPart(
           i ? "r" : "l",
-          `<path d="${d}" stroke="${e.g[1]}" stroke-width="10" fill="none" stroke-linecap="round"/>`,
+          `<path class="tint" d="${d}" stroke="${e.g[1]}" stroke-width="10" fill="none" stroke-linecap="round"/>`,
         ),
       )
       .join("") +

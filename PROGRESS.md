@@ -11,6 +11,11 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-21: Glowy's moods blend (Alvaro: he stutters when he starts or stops talking)
+- Done: two causes. State classes swapped his CSS animations, which restarts them, and a new face redraws his arms in a new place. Now every movement runs all the time and only its strength fades (`--talk`, `--hear`, `--think`, `--cheer` in `world.css`), and `GlowyView` swings the arms and fades the colour over 0.6 s.
+- Evidence: new "never jumps" test in `web/e2e/world.spec.ts`. His hands peaked at 4.4 drawing units per ms at a change of turn before, 0.53 after. Preview screen `lesson-live` cycles his moods.
+- Merge danger: two-way door, web look only.
+
 ### 2026-12-21: Living arena (Alvaro: "the world feels a bit dead")
 - Done: the arena now plays along. New `web/src/stage/StageSet.tsx` (neon arches, speakers that follow `--mouth`, props per night), `Curtain.tsx` (closed until the first card), fan characters in `Crowd.tsx`, far seats and moving beams in `Rig.tsx`. Glowy has body language: breathing, blinking, looking around, talking with his arms, leaning in, pondering, jumping on a right answer. All movement lives in `web/src/app/world.css`; its header lists the rules. Hush, pause and serious moments quiet the arena.
 - Motion is on by default whatever the device says, with a switch in the top bar (ADR 0006, Alvaro's decision).

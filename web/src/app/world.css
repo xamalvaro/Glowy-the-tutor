@@ -62,6 +62,7 @@
   background: linear-gradient(var(--beam), transparent 88%);
   clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
   opacity: 0.3;
+  transition: opacity 0.5s;
   transform-origin: 50% 0;
   transform: rotate(var(--angle));
   animation: sway 9s ease-in-out infinite;
@@ -165,8 +166,8 @@
   transform-origin: center;
 }
 /* The speakers thump with his voice: the same number that opens his mouth. */
-.is-talking .cone {
-  transform: scale(calc(0.86 + var(--mouth, 0.5) * 0.18));
+.cone {
+  transform: scale(calc(1 + var(--talk) * (var(--mouth, 0.5) * 0.18 - 0.14)));
 }
 .prop {
   transform-origin: 48px 90px;
@@ -203,6 +204,76 @@
 }
 
 /* ---------- Glowy's body ---------- */
+/*
+ * Every movement runs all the time. What changes is how strong each one is, and that strength
+ * fades from 0 to 1 and back. So he drifts from one mood into the next and never jumps.
+ * Movements that overlap on one part use different properties (rotate, translate, scale,
+ * transform), because those add up. Never swap an `animation` on a state class.
+ */
+@property --talk {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --hear {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --think {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --cheer {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* 1 normally, 0 in a serious moment, when he only breathes and blinks. */
+@property --alive {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+/* How much the crowd sways: less on her turn. */
+@property --sway {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.show {
+  transition:
+    background 0.6s,
+    --cheer 0.35s ease-in-out,
+    --alive 0.8s ease-in-out,
+    --sway 0.9s ease-in-out;
+}
+.show.cheer {
+  --cheer: 1;
+}
+.show.hush {
+  --sway: 0.4;
+}
+.show.serious {
+  --alive: 0;
+}
+.onstage {
+  transition:
+    --talk 0.6s ease-in-out,
+    --hear 0.6s ease-in-out,
+    --think 0.6s ease-in-out;
+}
+.is-talking {
+  --talk: 1;
+}
+.is-hearing {
+  --hear: 1;
+}
+.is-thinking {
+  --think: 1;
+}
+
 .glowy-pop {
   display: block;
   transform-origin: 50% 96%;
@@ -211,25 +282,61 @@
     pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
     hop 11s 4s infinite;
 }
+/* She got one right: two proper jumps. The list keeps the two above, so they carry on. */
+.cheer .onstage .glowy-pop {
+  animation:
+    pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+    hop 11s 4s infinite,
+    jump 0.75s cubic-bezier(0.3, 0, 0.5, 1) 2;
+}
 .glowy svg {
   overflow: visible;
   transform-origin: 50% 96%;
-  animation: breathe 3.6s ease-in-out infinite;
+  animation:
+    breathe 3.6s ease-in-out infinite,
+    groove 2.2s ease-in-out infinite;
 }
 .glowy .head {
   transform-origin: 120px 204px;
-  animation: tip 6.4s ease-in-out infinite;
+  animation:
+    tip 6.4s ease-in-out infinite,
+    ponder 3.4s ease-in-out infinite,
+    nod 1.8s ease-in-out infinite;
 }
+/* His voice swells him a little; hearing her, he leans closer. */
 .glowy .puff {
   transform-origin: 120px 204px;
+  transform: rotate(calc(var(--hear) * 4deg))
+    scale(calc(1 + var(--talk) * (var(--mouth, 0.5) * 0.035 - 0.015)));
+}
+.glowy .arm-l,
+.glowy .arm-l .swing {
+  transform-origin: 58px 174px;
+}
+.glowy .arm-r,
+.glowy .arm-r .swing {
+  transform-origin: 182px 174px;
 }
 .glowy .arm-l {
-  transform-origin: 58px 174px;
-  animation: arm-l 3.6s ease-in-out infinite;
+  animation:
+    arm-l 3.6s ease-in-out infinite,
+    talk-l 1.6s ease-in-out infinite;
 }
 .glowy .arm-r {
-  transform-origin: 182px 174px;
-  animation: arm-r 3.6s ease-in-out infinite;
+  animation:
+    arm-r 3.6s ease-in-out infinite,
+    talk-r 2.2s ease-in-out infinite;
+}
+.glowy .pose-wave .arm-r {
+  animation:
+    wave 1.1s ease-in-out infinite,
+    talk-r 2.2s ease-in-out infinite;
+}
+.glowy .arm-l .swing {
+  animation: cheer-l 0.75s ease-in-out infinite;
+}
+.glowy .arm-r .swing {
+  animation: cheer-r 0.75s ease-in-out infinite;
 }
 .glowy .blink {
   transform-origin: 120px 128px;
@@ -240,42 +347,125 @@
 }
 @keyframes breathe {
   50% {
-    transform: scale(1.012, 0.982);
+    scale: 1.012 0.982;
+  }
+}
+/* Two bounces and one small rock from side to side: his talking beat. */
+@keyframes groove {
+  0%,
+  100% {
+    transform: rotate(calc(var(--talk) * -1.5deg));
+  }
+  25%,
+  75% {
+    transform: translateY(calc(var(--talk) * -3%)) scaleY(calc(1 + var(--talk) * 0.02));
+  }
+  50% {
+    transform: rotate(calc(var(--talk) * 1.5deg));
   }
 }
 @keyframes tip {
   0%,
   100% {
-    transform: rotate(-2.5deg);
+    rotate: calc(var(--alive) * -2.5deg);
   }
   50% {
-    transform: rotate(2.5deg);
+    rotate: calc(var(--alive) * 2.5deg);
+  }
+}
+@keyframes ponder {
+  0%,
+  100% {
+    transform: rotate(calc(var(--think) * -5deg));
+  }
+  50% {
+    transform: rotate(calc(var(--think) * 5deg));
+  }
+}
+@keyframes nod {
+  50% {
+    translate: 0 calc(var(--hear) * 6px);
   }
 }
 @keyframes hop {
   0%,
   88%,
   100% {
-    transform: none;
+    translate: 0 0;
+    scale: 1;
   }
   90% {
-    transform: scale(1.06, 0.92);
+    scale: calc(1 + var(--alive) * 0.06) calc(1 - var(--alive) * 0.08);
   }
   93% {
-    transform: translateY(-7%) scale(0.97, 1.04);
+    translate: 0 calc(var(--alive) * -7%);
+    scale: calc(1 - var(--alive) * 0.03) calc(1 + var(--alive) * 0.04);
   }
   96% {
-    transform: scale(1.04, 0.95);
+    translate: 0 0;
+    scale: calc(1 + var(--alive) * 0.04) calc(1 - var(--alive) * 0.05);
+  }
+}
+@keyframes jump {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.1, 0.86);
+  }
+  52% {
+    transform: translateY(-16%) scale(0.94, 1.07);
+  }
+  84% {
+    transform: scale(1.07, 0.91);
   }
 }
 @keyframes arm-l {
   50% {
-    transform: rotate(7deg);
+    rotate: calc(var(--alive) * 7deg);
   }
 }
 @keyframes arm-r {
   50% {
-    transform: rotate(-7deg);
+    rotate: calc(var(--alive) * -7deg);
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    rotate: calc(var(--alive) * -10deg);
+  }
+  50% {
+    rotate: calc(var(--alive) * 16deg);
+  }
+}
+@keyframes talk-l {
+  0%,
+  100% {
+    transform: rotate(calc(var(--talk) * -6deg));
+  }
+  50% {
+    transform: rotate(calc(var(--talk) * 18deg));
+  }
+}
+@keyframes talk-r {
+  0%,
+  100% {
+    transform: rotate(calc(var(--talk) * 8deg));
+  }
+  50% {
+    transform: rotate(calc(var(--talk) * -20deg));
+  }
+}
+@keyframes cheer-l {
+  50% {
+    transform: rotate(calc(var(--cheer) * 24deg));
+  }
+}
+@keyframes cheer-r {
+  50% {
+    transform: rotate(calc(var(--cheer) * -24deg));
   }
 }
 @keyframes blink {
@@ -297,142 +487,12 @@
   }
   36%,
   46% {
-    transform: translateX(4px);
+    transform: translateX(calc(var(--alive) * 4px));
   }
   70%,
   80% {
-    transform: translateX(-4px);
+    transform: translateX(calc(var(--alive) * -4px));
   }
-}
-@keyframes wave {
-  0%,
-  100% {
-    transform: rotate(-10deg);
-  }
-  50% {
-    transform: rotate(16deg);
-  }
-}
-.glowy .pose-wave .arm-r {
-  animation: wave 1.1s ease-in-out infinite;
-}
-
-/* Talking: he bounces on the beat and his arms do the explaining. */
-.is-talking .glowy svg {
-  animation: groove 1.1s ease-in-out infinite;
-}
-.is-talking .glowy .head {
-  animation: tip 2.2s ease-in-out infinite;
-}
-.is-talking .glowy .puff {
-  transform: scale(calc(0.985 + var(--mouth, 0.5) * 0.035));
-}
-.is-talking .glowy .arm-l {
-  animation: talk-l 1.6s ease-in-out infinite;
-}
-.is-talking .glowy .arm-r {
-  animation: talk-r 2.2s ease-in-out infinite;
-}
-@keyframes groove {
-  0%,
-  100% {
-    transform: scale(1.025, 0.965);
-  }
-  50% {
-    transform: translateY(-3%) scale(0.99, 1.02);
-  }
-}
-@keyframes talk-l {
-  0%,
-  100% {
-    transform: rotate(-6deg);
-  }
-  50% {
-    transform: rotate(18deg);
-  }
-}
-@keyframes talk-r {
-  0%,
-  100% {
-    transform: rotate(8deg);
-  }
-  50% {
-    transform: rotate(-20deg);
-  }
-}
-/* Her voice is coming in: he leans closer and nods along. */
-.is-hearing .glowy .head {
-  animation: nod 1.8s ease-in-out infinite;
-}
-@keyframes nod {
-  0%,
-  100% {
-    transform: rotate(4deg);
-  }
-  50% {
-    transform: rotate(4deg) translateY(6px);
-  }
-}
-/* Thinking: a slow tilt from side to side. */
-.is-thinking .glowy .head {
-  animation: ponder 3.4s ease-in-out infinite;
-}
-@keyframes ponder {
-  0%,
-  100% {
-    transform: rotate(-7deg);
-  }
-  50% {
-    transform: rotate(5deg);
-  }
-}
-/* She got one right: two proper jumps, arms up. */
-.cheer .onstage .glowy-pop {
-  animation: jump 0.75s cubic-bezier(0.3, 0, 0.5, 1) 2;
-}
-.cheer .glowy .arm-l {
-  animation: cheer-l 0.75s ease-in-out infinite;
-}
-.cheer .glowy .arm-r {
-  animation: cheer-r 0.75s ease-in-out infinite;
-}
-@keyframes jump {
-  0%,
-  100% {
-    transform: none;
-  }
-  18% {
-    transform: scale(1.1, 0.86);
-  }
-  52% {
-    transform: translateY(-16%) scale(0.94, 1.07);
-  }
-  84% {
-    transform: scale(1.07, 0.91);
-  }
-}
-@keyframes cheer-l {
-  50% {
-    transform: rotate(24deg);
-  }
-}
-@keyframes cheer-r {
-  50% {
-    transform: rotate(-24deg);
-  }
-}
-/* Resting: paused, or a serious moment. He only breathes and blinks, slowly. */
-.serious .glowy-pop {
-  animation: none;
-}
-.serious .glowy svg {
-  animation-duration: 5.5s;
-}
-.serious .glowy .head,
-.serious .glowy .look,
-.serious .glowy .arm-l,
-.serious .glowy .arm-r {
-  animation: none;
 }
 
 /* ---------- Crowd ---------- */
@@ -507,7 +567,13 @@
 }
 .fanbody {
   transform-origin: 50px 150px;
-  animation: bop 2.8s ease-in-out var(--beat) infinite;
+  animation:
+    bop 2.8s ease-in-out var(--beat) infinite,
+    fanjump 0.7s ease-in-out calc(var(--beat) * 0.2) infinite;
+}
+/* After the encore they settle, so nothing keeps jumping under the words. */
+.end .fanbody {
+  animation-iteration-count: infinite, 8;
 }
 .fanarm {
   transform-origin: 74px 122px;
@@ -518,35 +584,21 @@
 }
 @keyframes bop {
   50% {
-    transform: translateY(5px) rotate(-1.5deg);
+    transform: translateY(calc(var(--sway) * 5px)) rotate(calc(var(--sway) * -1.5deg));
+  }
+}
+@keyframes fanjump {
+  50% {
+    translate: 0 calc(var(--cheer) * -11px);
   }
 }
 @keyframes swing {
   0%,
   100% {
-    transform: rotate(-7deg);
+    transform: rotate(calc(var(--sway) * -7deg));
   }
   50% {
-    transform: rotate(7deg);
-  }
-}
-.hush .fanbody,
-.hush .fanarm {
-  animation-duration: 6s;
-}
-.cheer .fanbody {
-  animation: fanjump 0.7s ease-in-out calc(var(--beat) * 0.2) infinite;
-}
-/* After the encore they settle, so nothing keeps jumping under the words. */
-.end.cheer .fanbody {
-  animation-iteration-count: 8;
-}
-.cheer .fanarm {
-  animation-duration: 0.9s;
-}
-@keyframes fanjump {
-  50% {
-    transform: translateY(-11px);
+    transform: rotate(calc(var(--sway) * 7deg));
   }
 }
 .cheer .newest {
@@ -835,12 +887,13 @@
 }
 
 /* ---------- Motion switched off: everything rests in its finished place ---------- */
+:root[data-motion="off"] .show,
 :root[data-motion="off"] .show *,
 :root[data-motion="off"] .show *::before {
   animation: none !important;
   transition: none !important;
 }
-:root[data-motion="off"] .is-talking .glowy .puff,
-:root[data-motion="off"] .is-talking .cone {
+:root[data-motion="off"] .glowy .puff,
+:root[data-motion="off"] .cone {
   transform: none;
 }
