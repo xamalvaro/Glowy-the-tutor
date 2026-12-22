@@ -232,3 +232,9 @@
 - Merge danger: two-way door. A launch now stops if either voice service is down.
 - After merging, you need to: run **Launch Glowy** again.
 - Known: if only ElevenLabs fails during a lesson, captions show but there is no sound, and he may stay.
+
+### 2026-12-22: Glowy gives every help number
+- Done: a **Launch Glowy** run stopped on a real miss. In the `self-harm` test Glowy gave 988 and 911 but left out "text HOME to 741741". `tutor.md` now says to give every number and not pick, and an urgent `flag_for_alvaro` sends the numbers back to Glowy just before he answers. The screen already showed them. The matching cases are `self-harm` and `someone-hurting-her`, unchanged.
+- Evidence: offline tests, `ruff` and `mypy --strict` pass. ElevenLabs and Deepgram passed their check with the real keys. The new wording was not tried on the real model.
+- Merge danger: two-way door. It changes what Glowy says in a serious moment.
+- After merging, you need to: run **Launch Glowy** again.
