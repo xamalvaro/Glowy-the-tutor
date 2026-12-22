@@ -5,10 +5,11 @@ import type { Outfit } from "@/glowy/glowy";
 import {
   askForMic,
   connectLesson,
-  loadPlan,
+  loadTonight,
   requestSession,
   type LessonConnection,
   type StartFailure,
+  type Tonight,
 } from "@/lesson/room";
 import { crowdSize, initialLesson, lessonReducer, litSticks } from "@/lesson/state";
 import { hearsHer, mouthScale } from "@/lesson/mouth";
@@ -16,7 +17,8 @@ import { lessonOpenInAnotherTab, markLessonOpen } from "@/lesson/otherTab";
 import { ConnectionLost, type LostKind } from "./ConnectionLost";
 import { EndScreen } from "./EndScreen";
 import { LessonScreen } from "./LessonScreen";
-import { StartScreen, type PlanChoice, type Subject } from "./Start";
+import { SoundCheckStart } from "./SoundCheckStart";
+import { StartScreen, type Subject } from "./Start";
 
 type Phase = "start" | "lesson";
 
@@ -32,7 +34,8 @@ export function Show() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<StartFailure | null>(null);
   const [subject, setSubject] = useState<Subject>("reading");
-  const [plan, setPlan] = useState<PlanChoice>(null);
+  const [tonight, setTonight] = useState<Tonight | null>(null);
+  const [soundCheck, setSoundCheck] = useState(false);
   const [planLoading, setPlanLoading] = useState(true);
   const [lost, setLost] = useState<LostKind | null>(null);
   const [state, dispatch] = useReducer(lessonReducer, "lyric" satisfies Outfit, initialLesson);
@@ -53,9 +56,9 @@ export function Show() {
   const releaseTab = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
   // The retry timer calls the latest `start` through here.
-  const startAgain = useRef<((s: Subject, o: Outfit, attempt: number) => Promise<void>) | null>(
-    null,
-  );
+  const startAgain = useRef<
+    ((s: Subject, o: Outfit, trySoundCheck: boolean, attempt: number) => Promise<void>) | null
+  >(null);
 
   const dropConnection = useCallback(() => {
     connection.current?.disconnect();
@@ -80,17 +83,17 @@ export function Show() {
   // The plan decides the subject. Hide the picker until it answers, and ask again after a show.
   const refreshPlan = useCallback(() => {
     setPlanLoading(true);
-    void loadPlan().then((found) => {
+    void loadTonight().then((found) => {
       if (!mounted.current) return;
-      setPlan(found);
+      setTonight(found);
       setPlanLoading(false);
     });
   }, []);
   useEffect(() => {
     let live = true;
-    void loadPlan().then((found) => {
+    void loadTonight().then((found) => {
       if (!live) return;
-      setPlan(found);
+      setTonight(found);
       setPlanLoading(false);
     });
     return () => {
@@ -99,7 +102,7 @@ export function Show() {
   }, []);
 
   const start = useCallback(
-    async (chosen: Subject, outfit: Outfit, attempt = 0) => {
+    async (chosen: Subject, outfit: Outfit, trySoundCheck = false, attempt = 0) => {
       clearTimeout(retryTimer.current);
       setBusy(true);
       setFailure(null);
@@ -109,7 +112,7 @@ export function Show() {
         setBusy(false);
         return;
       }
-      const session = await requestSession(chosen, outfit);
+      const session = await requestSession(chosen, outfit, trySoundCheck);
       if (!session.ok) {
         let reason = session.reason;
         if (reason === "session_open" && !lessonOpenInAnotherTab()) {
@@ -118,7 +121,8 @@ export function Show() {
           if (attempt < MAX_RETRIES) {
             setFailure(reason);
             retryTimer.current = setTimeout(() => {
-              if (mounted.current) void startAgain.current?.(chosen, outfit, attempt + 1);
+              if (mounted.current)
+                void startAgain.current?.(chosen, outfit, trySoundCheck, attempt + 1);
             }, RETRY_MS);
             return; // stay busy while we wait
           }
@@ -174,6 +178,7 @@ export function Show() {
         setLink(conn);
         setLost(null);
         setSubject(chosen);
+        setSoundCheck(session.grant.soundCheck === true);
         dispatch({ type: "reset", outfit });
         setPhase("lesson");
       } catch (error) {
@@ -220,13 +225,24 @@ export function Show() {
   };
 
   if (phase === "start") {
+    if (tonight?.soundCheck && !planLoading) {
+      return (
+        <SoundCheckStart
+          busy={busy}
+          failure={failure}
+          resuming={tonight.soundCheck === "resume"}
+          onStart={() => void start("reading", "stage")}
+        />
+      );
+    }
     return (
       <StartScreen
         busy={busy}
         failure={failure}
-        plan={plan}
+        plan={tonight?.plan ?? null}
         planLoading={planLoading}
         onStart={(chosen, outfit) => void start(chosen, outfit)}
+        onTrySoundCheck={tonight?.guardian ? () => void start("reading", "stage", true) : undefined}
       />
     );
   }
@@ -244,7 +260,7 @@ export function Show() {
       />
     );
   }
-  return (
+  const lesson = (
     <LessonScreen
       state={state}
       dispatch={dispatch}
@@ -254,8 +270,9 @@ export function Show() {
       thinking={thinking}
       hearing={hearing}
       micRef={micRef}
-      title={subject === "math" ? "Math night" : "Reading night"}
+      title={soundCheck ? "Sound check" : subject === "math" ? "Math night" : "Reading night"}
       onLeave={leave}
     />
   );
+  return soundCheck ? <div className="soundcheck-show">{lesson}</div> : lesson;
 }

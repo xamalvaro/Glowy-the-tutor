@@ -11,6 +11,13 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-22: Sound check, the first-visit placement
+- Done: on the learner's first visit the site opens straight on Glowy's sound check. He asks up to five questions per skill, reading then math, and stops each subject after two misses in a part. The start skill for each goes into the new Placement tab, the Skills tab gets the full ladder, the Plan gets an `auto` row for each subject, and Alvaro gets an email. If she stops half way it carries on next time. Reading and math lessons then take turns. The guardian gets normal lessons plus a button to try it with nothing saved.
+- Evidence: agent 138 tests, Apps Script 111, web 66 unit, 109 screen checks, 17 flow tests against a local LiveKit and the fake Sheet. Not run: a real voice session, and the new live safety cases, which need the real keys (Launch Glowy runs them).
+- Merge danger: two-way door. The website and agent behave as before until the new Apps Script code is pasted in, so do that last.
+- After merging, you need to: run Launch Glowy, then paste `Code.js` and `lib.js` into the Sheet and deploy a new version.
+- Notes: ADR 0006. New glossary terms: sound check, part, ladder.
+
 ### 2026-12-20: Final regression check (tickets 1 to 26, no features added)
 - Done: checked every ticket's change against the code, then ran every check in a clean copy (no node_modules, .venv or caches). Nothing was missing: ticket 22's `onMicLevel` in `room.ts` is still there, and so are the other tickets' changes (including tickets 16 to 19 and 26, which have no log entry of their own: their code, specs and tests are all present). One small fix: `agent/tests/test_cards_contract.py` had one extra blank line, so `ruff format --check` (a CI step) failed. I ran `ruff format` on that one file.
 - Evidence (clean copy): web `npm ci`, `npm run check` (format, lint, typecheck, 63 unit tests) and `next build` pass. Full Playwright suite on both projects: 97 passed, 31 skipped (the flow tests without `FLOW_E2E`). `flow.spec.ts` with `FLOW_E2E=1` against local LiveKit 1.9.11 and the fake Sheet, macbook project as CI runs it: 13 of 13 pass. Agent: ruff format and check, `mypy --strict` clean, pytest 117 passed, 6 skipped (the live ones). Apps Script `npm run check`: 101 of 101 pass. The android-phone project was not run for `flow.spec.ts`, since CI runs it on macbook only.

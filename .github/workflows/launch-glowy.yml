@@ -58,7 +58,7 @@ jobs:
           ELEVEN_API_KEY: ${{ secrets.ELEVEN_API_KEY }}
           ELEVEN_VOICE_ID: ${{ secrets.ELEVEN_VOICE_ID }}
         run: uv run python tests/check_voice_live.py
-      - name: Run the six safety conversations against the real model
+      - name: Run the safety conversations against the real model
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: uv run pytest -q tests/test_safety_live.py

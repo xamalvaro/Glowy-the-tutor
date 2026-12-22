@@ -10,6 +10,7 @@ import { HelpButton } from "./HelpDialog";
 import { FirstVisit, firstVisitSeen } from "./FirstVisit";
 import "@/app/flow.css";
 import "@/app/layout.css";
+import "@/app/soundcheck.css";
 
 export type Subject = "reading" | "math";
 
@@ -113,6 +114,7 @@ export function StartScreen({
   plan,
   planLoading = false,
   onStart,
+  onTrySoundCheck,
 }: {
   busy: boolean;
   failure: StartFailure | null;
@@ -120,6 +122,8 @@ export function StartScreen({
   /** True until /api/plan has answered: no subject picker yet, so a fast tap can't pick wrong. */
   planLoading?: boolean;
   onStart: (subject: Subject, outfit: Outfit) => void;
+  /** Only given when the guardian is signed in. */
+  onTrySoundCheck?: () => void;
 }) {
   const [picked, setPicked] = useState<Subject>("reading");
   // A plan decides the subject, so the outfit and the lesson can't disagree.
@@ -212,6 +216,14 @@ export function StartScreen({
           ) : null}
         </div>
         <p className="ai-note">Glowy is an AI character Alvaro made for you.</p>
+        {onTrySoundCheck ? (
+          <div className="trysoundcheck">
+            <button type="button" disabled={busy} onClick={onTrySoundCheck}>
+              Try her first-visit sound check
+            </button>
+            <span>Only you see this. Nothing is saved to her plan.</span>
+          </div>
+        ) : null}
       </section>
     </main>
   );

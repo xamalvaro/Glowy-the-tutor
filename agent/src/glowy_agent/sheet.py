@@ -1,7 +1,7 @@
 """Client for the Apps Script web app (docs/contracts.md). Never raises; failures become None."""
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -55,6 +55,36 @@ def parse_plan(raw: object) -> Plan:
     )
 
 
+@dataclass(frozen=True)
+class Placement:
+    """How far the sound check has got, by subject: skills already checked, and where she starts
+    (missing until that subject is settled)."""
+
+    checked: dict[str, frozenset[str]] = field(default_factory=dict)
+    start: dict[str, str] = field(default_factory=dict)
+
+    def with_part(self, subject: str, skill_id: str, start: str | None) -> "Placement":
+        checked = self.checked.get(subject, frozenset()) | {skill_id}
+        return Placement(
+            {**self.checked, subject: checked},
+            self.start if start is None else {**self.start, subject: start},
+        )
+
+
+def parse_placement(reply: dict[str, Any]) -> Placement:
+    checked: dict[str, frozenset[str]] = {}
+    start: dict[str, str] = {}
+    for subject in ("reading", "math"):
+        part = reply.get(subject)
+        if not isinstance(part, dict):
+            continue
+        ids = part.get("checked")
+        checked[subject] = frozenset(str(i) for i in ids) if isinstance(ids, list) else frozenset()
+        if isinstance(part.get("startSkillId"), str) and part["startSkillId"]:
+            start[subject] = part["startSkillId"]
+    return Placement(checked, start)
+
+
 class SheetClient:
     def __init__(self, url: str, secret: str, http: httpx.AsyncClient | None = None) -> None:
         self._url = url
@@ -94,6 +124,10 @@ class SheetClient:
         reply = await self.call("getProfile")
         rendered = None if reply is None else reply.get("rendered")
         return rendered.strip()[:MAX_PROFILE_CHARS] if isinstance(rendered, str) else ""
+
+    async def get_placement(self) -> Placement | None:
+        reply = await self.call("getPlacement")
+        return None if reply is None else parse_placement(reply)
 
     async def log_session(
         self,
