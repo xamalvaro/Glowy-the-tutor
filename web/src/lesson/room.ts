@@ -1,4 +1,5 @@
 import { LocalAudioTrack, RemoteAudioTrack, Room, RoomEvent, Track } from "livekit-client";
+import type { Trial } from "@/session/token";
 import { mouthLevel, smoothLevel } from "./mouth";
 import { watchAgent, type AgentGone } from "./agentWatch";
 import {
@@ -47,13 +48,13 @@ export async function askForMic(): Promise<boolean> {
 export async function requestSession(
   subject: "reading" | "math",
   outfit: string,
-  trySoundCheck = false,
+  trial?: Trial,
 ): Promise<{ ok: true; grant: SessionGrant } | { ok: false; reason: StartFailure }> {
   try {
     const res = await fetch("/api/session", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ subject, outfit, ...(trySoundCheck ? { trySoundCheck } : {}) }),
+      body: JSON.stringify({ subject, outfit, trial }),
     });
     const body: unknown = await res.json().catch(() => null);
     if (res.ok && isGrant(body)) return { ok: true, grant: body };

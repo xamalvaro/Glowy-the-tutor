@@ -113,6 +113,7 @@ If Glowy never joins, open cloud.livekit.io, then your agent's logs, and send th
 ## The three settings you'll actually change
 - `ALLOWED_EMAILS`: who can sign in. After changing it in Vercel, **redeploy** (Deployments > Redeploy). The change takes effect only after that.
 - `DAILY_LIMIT_MIN`: minutes per day in Pacific time. The default is 60. Set it on Vercel and redeploy. Then in GitHub, under **Settings > Secrets and variables > Actions > Variables**, add `DAILY_LIMIT_MIN` with the same number and run **Launch Glowy** again.
+- `LETTER_CHECK`: `on` lets Glowy tell close letter sounds apart in lessons (s and sh, b and d). Off by default. Take "Test how well Glowy hears letter sounds" on your start screen first. To switch it on, add it in GitHub under **Settings > Secrets and variables > Actions > Variables** and run **Launch Glowy** again.
 - `MONTHLY_CAP_USD`: Glowy's own estimate of monthly spend. The default is 40. This is an estimate from minutes, so once a month also check the real bills in the Anthropic, Deepgram, ElevenLabs and LiveKit dashboards.
 
 ## The live safety test

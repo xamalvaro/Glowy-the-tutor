@@ -438,6 +438,13 @@ test("the guardian gets the normal start screen, and a trial only when he asks",
   expect(await modeInRoom()).toBe("sound_check_trial");
   await glowy2.close();
   await again.context.close();
+
+  await clearRooms();
+  const third = await learner(browser);
+  const glowy3 = await startShowWithGlowy(third.page, browser, true, "Test how well Glowy hears");
+  expect(await modeInRoom()).toBe("letter_trial");
+  await glowy3.close();
+  await third.context.close();
 });
 
 test("the learner can't turn a normal show into a trial", async ({ browser }) => {
@@ -449,7 +456,7 @@ test("the learner can't turn a normal show into a trial", async ({ browser }) =>
     const res = await fetch("/api/session", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ subject: "reading", outfit: "stage", trySoundCheck: true }),
+      body: JSON.stringify({ subject: "reading", outfit: "stage", trial: "letter" }),
     });
     return (await res.json()) as { soundCheck?: boolean };
   });

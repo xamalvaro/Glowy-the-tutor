@@ -11,6 +11,13 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-22: Glowy tells close letter sounds apart (Alvaro chose his own checker)
+- Done: `letters.py` with one small network per pair (`letters.npz`), its training script, and a letter trial on the guardian's start screen. In lessons `listen_for_sound` takes the sound and one it could be mixed up with, but letters are compared only when `LETTER_CHECK` is `on`.
+- Evidence: measured on people the networks never learned from (numbers in ADR 0009). Browser run: 20 recorded sounds from those people, played as the microphone in Chromium through the real site, a local LiveKit and the real agent with stand-ins for Deepgram, Claude and ElevenLabs: 15 right, 0 wrong, 5 not sure.
+- Not run: real people making lone sounds, and the real services.
+- Merge danger: two-way door. Lessons don't compare letters until the setting is on. Don't use the new button before Launch Glowy has run: the old agent would start a normal lesson.
+- After merging, you need to: run Launch Glowy, then take the letter sounds test.
+
 ### 2026-12-22: Glowy's arms no longer flash (the "never jumps" check failed now and then)
 - Done: on a busy device Chrome can draw a frame just before a blend starts, and his arms showed the new pose for that frame. The blend now holds the old pose until it starts, and his movements share one start time (`GlowyView.tsx`).
 - Evidence: a new test in `world.spec.ts` starts every blend late. The old code fails it at 3.82, the same speed as the two CI failures; the new code passes.

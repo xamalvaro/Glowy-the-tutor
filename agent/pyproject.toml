@@ -41,6 +41,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ANN", "T20"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN"]
+"training/**" = ["T201", "SIM905"]
 
 [tool.mypy]
 strict = true

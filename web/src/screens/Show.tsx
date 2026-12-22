@@ -14,6 +14,7 @@ import {
 import { crowdSize, initialLesson, lessonReducer, litSticks } from "@/lesson/state";
 import { hearsHer, mouthScale } from "@/lesson/mouth";
 import { lessonOpenInAnotherTab, markLessonOpen } from "@/lesson/otherTab";
+import type { Trial } from "@/session/token";
 import { ConnectionLost, type LostKind } from "./ConnectionLost";
 import { EndScreen } from "./EndScreen";
 import { LessonScreen } from "./LessonScreen";
@@ -57,7 +58,7 @@ export function Show() {
   const mounted = useRef(true);
   // The retry timer calls the latest `start` through here.
   const startAgain = useRef<
-    ((s: Subject, o: Outfit, trySoundCheck: boolean, attempt: number) => Promise<void>) | null
+    ((s: Subject, o: Outfit, trial: Trial | undefined, attempt: number) => Promise<void>) | null
   >(null);
 
   const dropConnection = useCallback(() => {
@@ -102,7 +103,7 @@ export function Show() {
   }, []);
 
   const start = useCallback(
-    async (chosen: Subject, outfit: Outfit, trySoundCheck = false, attempt = 0) => {
+    async (chosen: Subject, outfit: Outfit, trial?: Trial, attempt = 0) => {
       clearTimeout(retryTimer.current);
       setBusy(true);
       setFailure(null);
@@ -112,7 +113,7 @@ export function Show() {
         setBusy(false);
         return;
       }
-      const session = await requestSession(chosen, outfit, trySoundCheck);
+      const session = await requestSession(chosen, outfit, trial);
       if (!session.ok) {
         let reason = session.reason;
         if (reason === "session_open" && !lessonOpenInAnotherTab()) {
@@ -121,8 +122,7 @@ export function Show() {
           if (attempt < MAX_RETRIES) {
             setFailure(reason);
             retryTimer.current = setTimeout(() => {
-              if (mounted.current)
-                void startAgain.current?.(chosen, outfit, trySoundCheck, attempt + 1);
+              if (mounted.current) void startAgain.current?.(chosen, outfit, trial, attempt + 1);
             }, RETRY_MS);
             return; // stay busy while we wait
           }
@@ -242,7 +242,7 @@ export function Show() {
         plan={tonight?.plan ?? null}
         planLoading={planLoading}
         onStart={(chosen, outfit) => void start(chosen, outfit)}
-        onTrySoundCheck={tonight?.guardian ? () => void start("reading", "stage", true) : undefined}
+        onTry={tonight?.guardian ? (trial) => void start("reading", "stage", trial) : undefined}
       />
     );
   }

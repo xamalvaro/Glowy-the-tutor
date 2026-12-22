@@ -17,9 +17,11 @@ from livekit.agents import (
     AgentSession,
     JobContext,
     RunContext,
+    StopResponse,
     function_tool,
     llm,
     stt,
+    utils,
 )
 from livekit.agents.types import FlushSentinel
 from livekit.agents.voice import (
@@ -35,6 +37,8 @@ from glowy_agent import after_check, messages, profile_update
 from glowy_agent.cost import estimate_cost_cents
 from glowy_agent.engagement import EngagementCounts, EngagementTracker
 from glowy_agent.faces import Face, FaceTagFilter
+from glowy_agent.letter_trial import LetterTrial
+from glowy_agent.letters import load_model
 from glowy_agent.limits import (
     DAILY_LIMIT_MIN_DEFAULT,
     End,
@@ -46,7 +50,7 @@ from glowy_agent.limits import (
 from glowy_agent.placement import PlacementRun
 from glowy_agent.prompt import load_placement_prompt, load_prompt
 from glowy_agent.sheet import Placement, Plan, SheetClient
-from glowy_agent.sounds import SoundEars
+from glowy_agent.sounds import Heard, SoundEars, is_note
 from glowy_agent.tools import Attempt, Toolbox
 
 log = logging.getLogger("glowy.tutor")
@@ -142,29 +146,55 @@ class GlowyVoice(Agent):
             await self._publisher.send(messages.caption(buffer.strip()))
 
 
-class GlowyAgent(GlowyVoice):
-    """Glowy in a lesson."""
+class SoundVoice(GlowyVoice):
+    """Glowy when he also hears lone letter sounds."""
 
     def __init__(
-        self, instructions: str, tools_box: Toolbox, publisher: messages.Publisher
+        self,
+        instructions: str,
+        tools_box: Toolbox,
+        publisher: messages.Publisher,
+        on_heard: Callable[[Heard], None] = lambda _: None,
     ) -> None:
         super().__init__(instructions, tools_box, publisher)
-        self._sound_ears = SoundEars(lambda: self.session.agent_state == "listening")
+        self.sound_ears = SoundEars(lambda: self.session.agent_state == "listening", on_heard)
 
     async def stt_node(
         self, audio: AsyncIterable[rtc.AudioFrame], model_settings: ModelSettings
     ) -> AsyncIterator[stt.SpeechEvent | str]:
         """Words from the transcriber, plus a note for a letter sound it can't write down."""
-        async for event in self._sound_ears.listen(
+        async for event in self.sound_ears.listen(
             audio, lambda heard: Agent.default.stt_node(self, heard, model_settings)
         ):
             yield event
 
+
+class LetterTrialAgent(SoundVoice):
+    """Glowy testing his ears with the guardian. `LetterTrial` leads, so the model never talks."""
+
+    async def on_user_turn_completed(
+        self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage
+    ) -> None:
+        raise StopResponse()
+
+
+class GlowyAgent(SoundVoice):
+    """Glowy in a lesson."""
+
+    check_letters = False  # on once the guardian has tested it: setting LETTER_CHECK
+
     @function_tool
-    async def listen_for_sound(self, context: RunContext[None]) -> str:
+    async def listen_for_sound(
+        self, context: RunContext[None], sound: str = "", close_to: str = ""
+    ) -> str:
         """Call right before you ask her to make a letter sound (like sss or t) instead of a
-        word, every time. Without it a lone sound can't reach you."""
-        self._sound_ears.wait_for_sound()
+        word, every time. Without it a lone sound can't reach you. sound is the sound you ask for,
+        written like s, sh or b. close_to is one other sound she could mix it up with."""
+        asked, other = sound.strip().lower(), close_to.strip().lower()
+        if self.check_letters and load_model().can_compare(asked, other):
+            self.sound_ears.wait_for_sound(asked, other)
+        else:
+            self.sound_ears.wait_for_sound()
         return "Ready. Ask her for the sound now."
 
     @function_tool
@@ -317,8 +347,16 @@ def best_win(box: Toolbox) -> str:
     return f"You got {best.right} of {best.total} on {what}."
 
 
-def session_win(box: Toolbox, placement: PlacementRun | None) -> str:
-    return best_win(box) if placement is None else placement.win()
+class NotALesson(Protocol):
+    """The sound check or the letter trial: its own end line, and no row in the lesson history."""
+
+    def win(self) -> str: ...
+
+    async def finish_saving(self) -> None: ...
+
+
+def session_win(box: Toolbox, other: NotALesson | None) -> str:
+    return best_win(box) if other is None else other.win()
 
 
 def parse_metadata(raw: str) -> tuple[str, str, str]:
@@ -339,14 +377,14 @@ def parse_metadata(raw: str) -> tuple[str, str, str]:
 
 
 def parse_mode(raw: str) -> str:
-    """`mode` from participant metadata: lesson, sound_check, or sound_check_trial (the guardian
-    trying it out, with nothing saved)."""
+    """`mode` from participant metadata: lesson, sound_check, or for the guardian trying things out
+    with nothing saved, sound_check_trial and letter_trial."""
     try:
         data = json.loads(raw or "{}")
     except json.JSONDecodeError:
         return "lesson"
     mode = data.get("mode") if isinstance(data, dict) else None
-    return mode if mode in ("sound_check", "sound_check_trial") else "lesson"
+    return mode if mode in ("sound_check", "sound_check_trial", "letter_trial") else "lesson"
 
 
 async def open_placement(
@@ -433,6 +471,8 @@ async def entrypoint(ctx: JobContext) -> None:
         # Her final words go to her own screen so she can see what Glowy heard. Never logged.
         if not event.is_final:
             return
+        if trial is not None and is_note(event.transcript):
+            return  # the trial shows which letter it was instead
         message = messages.heard(event.transcript)
         if message is None:
             return
@@ -481,27 +521,49 @@ async def entrypoint(ctx: JobContext) -> None:
     ctx.room.on("data_received", _on_data)
 
     agent: GlowyVoice
-    if placement is not None:
+    trial: LetterTrial | None = None
+    testing: asyncio.Task[None] | None = None
+    if parse_mode(participant.metadata) == "letter_trial":
+
+        async def say(text: str) -> None:
+            await session.say(text, allow_interruptions=False)
+
+        def wait_for_sound(asked: str, other: str) -> None:
+            listener.sound_ears.wait_for_sound(asked, other)
+
+        trial = LetterTrial(publisher, say, wait_for_sound)
+        listener = LetterTrialAgent("You are Glowy.", box, publisher, trial.on_heard)
+        agent = listener
+    elif placement is not None:
         placement.on_over = lambda: finish("done")
         agent = PlacementAgent(load_placement_prompt(), box, publisher, placement)
         greeting, goodbye = placement.greeting(), placement.goodbye
     else:
         agent = GlowyAgent(load_prompt(plan, profile, subject=subject), box, publisher)
+        agent.check_letters = os.environ.get("LETTER_CHECK") == "on"
         greeting = "Greet her warmly and say today's plan in one sentence."
 
         def goodbye() -> str:
             return "Say a short, kind goodbye with one thing she did well."
 
+    not_a_lesson: NotALesson | None = trial or placement
+
     try:
         await session.start(agent=agent, room=ctx.room)
         await publisher.send(messages.outfit(outfit))  # type: ignore[arg-type]
-        session.generate_reply(instructions=greeting)
+        if trial is not None:
+            testing = asyncio.create_task(trial.run())
+            testing.add_done_callback(lambda _: finish("done"))
+        else:
+            session.generate_reply(instructions=greeting)
         await _run_until_done(session, monitor, publisher, done, finish)
+        if testing is not None:
+            await utils.aio.cancel_and_wait(testing)  # he left, or time ran out
         if user_ended[0]:
             # She tapped End: show her win at once, with no spoken goodbye to an empty room.
             session.interrupt()
-            await publisher.send(messages.end(reason_box[0], session_win(box, placement)))
-        elif reason_box[0] != "silence" and not broken[0]:
+            await publisher.send(messages.end(reason_box[0], session_win(box, not_a_lesson)))
+        elif trial is None and reason_box[0] != "silence" and not broken[0]:
             try:
                 await session.generate_reply(instructions=goodbye())
             except Exception as exc:
@@ -519,7 +581,7 @@ async def entrypoint(ctx: JobContext) -> None:
             sheet,
             plan,
             end_sent=user_ended[0] or broken[0],  # no "That's a wrap!" for a broken show
-            placement=placement,
+            not_a_lesson=not_a_lesson,
         )
     await session.aclose()
     ctx.shutdown()
@@ -562,7 +624,7 @@ async def _wrap_up(
     sheet: SheetClient,
     plan: Plan | None = None,
     end_sent: bool = False,
-    placement: PlacementRun | None = None,
+    not_a_lesson: NotALesson | None = None,
 ) -> None:
     transcript = [
         (str(item.role), item.text_content or "")
@@ -571,7 +633,7 @@ async def _wrap_up(
     ]
     minutes = monitor.minutes_used()
     if not end_sent:
-        await publisher.send(messages.end(reason, session_win(box, placement)))
+        await publisher.send(messages.end(reason, session_win(box, not_a_lesson)))
     if not await sheet.log_usage(session_id, minutes, estimate_cost_cents(minutes)):
         log.error("session %s: usage row not saved (%d min)", session_id, minutes)
     await box.resend_unsent_flags()
@@ -584,10 +646,10 @@ async def _wrap_up(
         engagement=box.engagement.counts(),
         flagged=box.flagged,
     )
-    if placement is None:
+    if not_a_lesson is None:
         await save_session(sheet, summary, session_skill_id(box, plan))
     else:  # not a lesson: a Sessions row would count toward the plan's rules
-        await placement.finish_saving()
+        await not_a_lesson.finish_saving()
     for hook in SESSION_END_HOOKS:
         try:
             await hook(summary)

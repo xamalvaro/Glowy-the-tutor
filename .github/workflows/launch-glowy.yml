@@ -81,7 +81,7 @@ jobs:
       - name: Send Glowy to LiveKit
         uses: livekit/deploy-action@edbe63e6c1dfc1d0903d643e76b2f552cc22fe7c # v2.19.0
         env:
-          SECRET_LIST: "ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }},DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }},ELEVEN_API_KEY=${{ secrets.ELEVEN_API_KEY }},ELEVEN_VOICE_ID=${{ secrets.ELEVEN_VOICE_ID }},SHEET_URL=${{ secrets.SHEET_URL }},SHEET_SECRET=${{ secrets.SHEET_SECRET }},DAILY_LIMIT_MIN=${{ vars.DAILY_LIMIT_MIN || '60' }}${{ secrets.LEARNER_NAME && format(',LEARNER_NAME={0}', secrets.LEARNER_NAME) || '' }}"
+          SECRET_LIST: "ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }},DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }},ELEVEN_API_KEY=${{ secrets.ELEVEN_API_KEY }},ELEVEN_VOICE_ID=${{ secrets.ELEVEN_VOICE_ID }},SHEET_URL=${{ secrets.SHEET_URL }},SHEET_SECRET=${{ secrets.SHEET_SECRET }},DAILY_LIMIT_MIN=${{ vars.DAILY_LIMIT_MIN || '60' }},LETTER_CHECK=${{ vars.LETTER_CHECK == 'on' && 'on' || 'off' }}${{ secrets.LEARNER_NAME && format(',LEARNER_NAME={0}', secrets.LEARNER_NAME) || '' }}"
         with:
           OPERATION: ${{ steps.mode.outputs.operation }}
           WORKING_DIRECTORY: agent

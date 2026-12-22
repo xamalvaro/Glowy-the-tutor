@@ -31,7 +31,9 @@ Use these exact words in specs, file names, functions, Sheet tabs and on screen.
 - **Screen card**: what the tutor puts on screen big: a word, a sentence, a number line or equal groups. Sent with the `show_on_screen` tool.
 
 - **Letter sound**: one sound that isn't a word, like "sss" or "t". The tutor calls `listen_for_sound` before asking for one.
-- **Sound note**: the bracketed line the tutor gets when she makes a letter sound: long or short, with or without her voice. Never which letter.
+- **Sound note**: the bracketed line the tutor gets when she makes a letter sound: long or short, with or without her voice. With the letter checker on, also whether the letter matched.
+- **Letter checker**: tells the sound Glowy asked for from one other sound, when it is sure (`letters.py`, ADR 0009). Off in lessons unless `LETTER_CHECK` is `on`.
+- **Letter trial**: the guardian's own test of the letter checker, from the start screen. Nothing is saved but the minutes.
 
 ## Safety
 - **Flag**: an alert to the guardian. Severity is `urgent` or `check_in`. Stored in the Flags tab and emailed.
