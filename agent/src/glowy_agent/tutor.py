@@ -23,6 +23,7 @@ from livekit.agents import (
 from livekit.agents.types import FlushSentinel
 from livekit.agents.voice import (
     AgentStateChangedEvent,
+    CloseEvent,
     ModelSettings,
     UserInputTranscribedEvent,
     UserStateChangedEvent,
@@ -268,6 +269,14 @@ def parse_metadata(raw: str) -> tuple[str, str, str]:
     )
 
 
+def make_ears() -> deepgram.STTv2:
+    return deepgram.STTv2(model="flux-general-en")
+
+
+def make_voice() -> elevenlabs.TTS:
+    return elevenlabs.TTS(voice_id=os.environ["ELEVEN_VOICE_ID"], model="eleven_flash_v2_5")
+
+
 server = AgentServer()
 
 
@@ -301,9 +310,9 @@ async def entrypoint(ctx: JobContext) -> None:
     )
 
     session: AgentSession[None] = AgentSession(
-        stt=deepgram.STTv2(model="flux-general-en"),
+        stt=make_ears(),
         llm=anthropic.LLM(model="claude-opus-5-5", effort="low", caching="ephemeral"),
-        tts=elevenlabs.TTS(voice_id=os.environ["ELEVEN_VOICE_ID"], model="eleven_flash_v2_5"),
+        tts=make_voice(),
         vad=silero.VAD.load(),
         turn_detection="stt",
     )
@@ -344,6 +353,18 @@ async def entrypoint(ctx: JobContext) -> None:
         if left.identity == participant.identity:
             finish("done")  # closed tab or lost phone: stop paying for an empty room
 
+    broken = [False]
+
+    @session.on("close")
+    def _on_close(event: CloseEvent) -> None:
+        # Deepgram, Claude or ElevenLabs kept refusing, so Glowy can't go on. When he leaves the
+        # room her screen says "Glowy can't make it right now", instead of showing him silent.
+        if event.error is None:
+            return
+        log.error("session %s: voice stopped working (%s)", session_id, event.error.type)
+        broken[0] = True
+        finish("done")
+
     user_ended = [False]
 
     def end_by_learner() -> None:
@@ -375,7 +396,7 @@ async def entrypoint(ctx: JobContext) -> None:
             # She tapped End: show her win at once, with no spoken goodbye to an empty room.
             session.interrupt()
             await publisher.send(messages.end(reason_box[0], best_win(box)))
-        elif reason_box[0] != "silence":
+        elif reason_box[0] != "silence" and not broken[0]:
             try:
                 await session.generate_reply(
                     instructions="Say a short, kind goodbye with one thing she did well."
@@ -394,7 +415,7 @@ async def entrypoint(ctx: JobContext) -> None:
             publisher,
             sheet,
             plan,
-            end_sent=user_ended[0],
+            end_sent=user_ended[0] or broken[0],  # no "That's a wrap!" for a broken show
         )
     await session.aclose()
     ctx.shutdown()
