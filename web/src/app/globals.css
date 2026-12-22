@@ -17,6 +17,8 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+  /* The crowd runs the full width of the window; it must never cause sideways scrolling. */
+  overflow-x: clip;
 }
 body {
   background: radial-gradient(90% 55% at 50% 30%, #3d1d47 0%, #24122a 50%, var(--deep) 100%);

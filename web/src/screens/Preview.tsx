@@ -97,7 +97,8 @@ export function Preview({ screen }: { screen: string }) {
       link={null}
       mouthRef={mouthRef}
       talking={screen === "lesson-math"}
-      title={screen === "lesson-math" ? "Math night" : "Reading night"}
+      thinking={screen === "lesson-groups"}
+      night={screen === "lesson-math" ? "math" : "reading"}
       onLeave={() => dispatch({ type: "leave", reason: "done" })}
     />
   );

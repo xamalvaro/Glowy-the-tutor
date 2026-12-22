@@ -5,7 +5,10 @@ import type { Outfit } from "@/glowy/glowy";
 import type { StartFailure } from "@/lesson/room";
 import { GlowyView } from "@/stage/GlowyView";
 import { Rig } from "@/stage/Rig";
-import { Monitor } from "@/stage/Extras";
+import { Crowd } from "@/stage/Crowd";
+import { MotionSwitch } from "@/stage/MotionSwitch";
+import { StageSet } from "@/stage/StageSet";
+import { CROWD_SIZE } from "@/lesson/state";
 import { HelpButton } from "./HelpDialog";
 import { FirstVisit, firstVisitSeen } from "./FirstVisit";
 import "@/app/flow.css";
@@ -139,6 +142,7 @@ export function StartScreen({
       <Rig />
       <header className="topbar">
         <span className="chip">Tonight · {plan?.minutesLeft ?? 20} min</span>
+        <MotionSwitch />
         <HelpButton />
       </header>
       <section className="marquee led" aria-label="Show name">
@@ -146,9 +150,7 @@ export function StartScreen({
         <div className="marquee-sub">{info.night}</div>
       </section>
       <section className="startstage">
-        <div className="floor" aria-hidden="true" />
-        <Monitor />
-        <Monitor flip />
+        <StageSet night={subject} />
         <GlowyView face="happy" outfit={outfit} className="hero" />
       </section>
       {showFirstVisit ? <FirstVisit busy={busy} onGo={() => onStart(subject, outfit)} /> : null}
@@ -213,6 +215,7 @@ export function StartScreen({
         </div>
         <p className="ai-note">Glowy is an AI character Alvaro made for you.</p>
       </section>
+      <Crowd lit={0} total={CROWD_SIZE} />
     </main>
   );
 }

@@ -1,0 +1,846 @@
+/*
+ * The living arena: far seats, beams, stage set, crowd, curtains and Glowy's body language.
+ * Rules: only transform and opacity move; nothing moves behind or on top of the card she is
+ * reading; no letters or numbers in the scenery; nothing flashes faster than about once a second.
+ * A thing's resting style is its finished look, so switching motion off never hides anything.
+ */
+
+/* ---------- The arena, fixed behind every screen ---------- */
+.show > .rig {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  max-width: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rig .truss {
+  position: absolute;
+  top: 56px;
+  left: 0;
+}
+.seats {
+  position: absolute;
+  inset: 12% 0 auto;
+  height: 62%;
+  -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 60%, transparent);
+  mask-image: linear-gradient(transparent, #000 25%, #000 60%, transparent);
+}
+.seats svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.seatlights {
+  opacity: 0.75;
+  animation: twinkle 5.4s ease-in-out infinite;
+}
+.seatlights-1 {
+  animation-delay: -1.8s;
+}
+.seatlights-2 {
+  animation-delay: -3.6s;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+.beams {
+  position: absolute;
+  inset: 100px 0 0;
+  transition: opacity 0.8s;
+}
+.beam {
+  position: absolute;
+  top: 0;
+  width: max(240px, 26vw);
+  height: 92%;
+  margin-left: calc(max(240px, 26vw) / -2);
+  background: linear-gradient(var(--beam), transparent 88%);
+  clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+  opacity: 0.3;
+  transform-origin: 50% 0;
+  transform: rotate(var(--angle));
+  animation: sway 9s ease-in-out infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(calc(var(--angle) - 5deg));
+  }
+  50% {
+    transform: rotate(calc(var(--angle) + 7deg));
+  }
+}
+.cheer .beam {
+  opacity: 0.46;
+}
+/* The end screen's words sit straight on the arena, so its middle stays dark. */
+.end .seats {
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 26%, transparent 74%, #000);
+  mask-image: linear-gradient(90deg, #000, transparent 26%, transparent 74%, #000);
+}
+/* Her turn, with something to read: the lights soften and hold still. */
+.hush .beams {
+  opacity: 0.55;
+}
+.hush .beam,
+.hush .seatlights {
+  animation-play-state: paused;
+}
+
+/* ---------- Sign ---------- */
+.marquee.led {
+  position: relative;
+}
+.marquee.led::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 5px dotted #ffd23f;
+  border-radius: 9px;
+  opacity: 0.85;
+  pointer-events: none;
+  animation: bulbs 2.4s ease-in-out infinite;
+}
+.show .marquee.led {
+  padding: 18px 16px;
+}
+@keyframes bulbs {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Stage set ---------- */
+.set {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+.set > svg {
+  position: absolute;
+}
+.set .arches {
+  left: 50%;
+  bottom: 24%;
+  height: 78%;
+  width: 100%;
+  transform: translateX(-50%);
+}
+.set .bulbs {
+  animation: bulbs 2.8s ease-in-out infinite;
+}
+.set .bulbs-1 {
+  animation-delay: -1.4s;
+}
+.set .floor {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 32%;
+}
+.set .speaker {
+  bottom: 13%;
+  height: min(66%, 250px);
+}
+.set .speaker-left {
+  left: 1%;
+}
+.set .speaker-right {
+  right: 1%;
+}
+.set .riser {
+  left: 50%;
+  bottom: 5%;
+  width: min(62%, 340px);
+  transform: translateX(-50%);
+}
+.cone {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* The speakers thump with his voice: the same number that opens his mouth. */
+.is-talking .cone {
+  transform: scale(calc(0.86 + var(--mouth, 0.5) * 0.18));
+}
+.prop {
+  transform-origin: 48px 90px;
+  animation: pop-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.2);
+  }
+}
+.beads {
+  animation: slide 8s ease-in-out infinite;
+}
+.beads-1 {
+  animation-delay: -3s;
+}
+.beads-2 {
+  animation-delay: -5.5s;
+}
+@keyframes slide {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+  55%,
+  85% {
+    transform: translateX(26px);
+  }
+}
+.hush .beads,
+.hush .bulbs {
+  animation-play-state: paused;
+}
+
+/* ---------- Glowy's body ---------- */
+.glowy-pop {
+  display: block;
+  transform-origin: 50% 96%;
+  /* First he pops in (also on a new outfit). Then, now and then, a small hop. */
+  animation:
+    pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+    hop 11s 4s infinite;
+}
+.glowy svg {
+  overflow: visible;
+  transform-origin: 50% 96%;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+.glowy .head {
+  transform-origin: 120px 204px;
+  animation: tip 6.4s ease-in-out infinite;
+}
+.glowy .puff {
+  transform-origin: 120px 204px;
+}
+.glowy .arm-l {
+  transform-origin: 58px 174px;
+  animation: arm-l 3.6s ease-in-out infinite;
+}
+.glowy .arm-r {
+  transform-origin: 182px 174px;
+  animation: arm-r 3.6s ease-in-out infinite;
+}
+.glowy .blink {
+  transform-origin: 120px 128px;
+  animation: blink 4.7s infinite;
+}
+.glowy .look {
+  animation: look 9s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 0.982);
+  }
+}
+@keyframes tip {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes hop {
+  0%,
+  88%,
+  100% {
+    transform: none;
+  }
+  90% {
+    transform: scale(1.06, 0.92);
+  }
+  93% {
+    transform: translateY(-7%) scale(0.97, 1.04);
+  }
+  96% {
+    transform: scale(1.04, 0.95);
+  }
+}
+@keyframes arm-l {
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes arm-r {
+  50% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  96.5% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes look {
+  0%,
+  30%,
+  62%,
+  100% {
+    transform: none;
+  }
+  36%,
+  46% {
+    transform: translateX(4px);
+  }
+  70%,
+  80% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+.glowy .pose-wave .arm-r {
+  animation: wave 1.1s ease-in-out infinite;
+}
+
+/* Talking: he bounces on the beat and his arms do the explaining. */
+.is-talking .glowy svg {
+  animation: groove 1.1s ease-in-out infinite;
+}
+.is-talking .glowy .head {
+  animation: tip 2.2s ease-in-out infinite;
+}
+.is-talking .glowy .puff {
+  transform: scale(calc(0.985 + var(--mouth, 0.5) * 0.035));
+}
+.is-talking .glowy .arm-l {
+  animation: talk-l 1.6s ease-in-out infinite;
+}
+.is-talking .glowy .arm-r {
+  animation: talk-r 2.2s ease-in-out infinite;
+}
+@keyframes groove {
+  0%,
+  100% {
+    transform: scale(1.025, 0.965);
+  }
+  50% {
+    transform: translateY(-3%) scale(0.99, 1.02);
+  }
+}
+@keyframes talk-l {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+@keyframes talk-r {
+  0%,
+  100% {
+    transform: rotate(8deg);
+  }
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+/* Her voice is coming in: he leans closer and nods along. */
+.is-hearing .glowy .head {
+  animation: nod 1.8s ease-in-out infinite;
+}
+@keyframes nod {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(4deg) translateY(6px);
+  }
+}
+/* Thinking: a slow tilt from side to side. */
+.is-thinking .glowy .head {
+  animation: ponder 3.4s ease-in-out infinite;
+}
+@keyframes ponder {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+/* She got one right: two proper jumps, arms up. */
+.cheer .onstage .glowy-pop {
+  animation: jump 0.75s cubic-bezier(0.3, 0, 0.5, 1) 2;
+}
+.cheer .glowy .arm-l {
+  animation: cheer-l 0.75s ease-in-out infinite;
+}
+.cheer .glowy .arm-r {
+  animation: cheer-r 0.75s ease-in-out infinite;
+}
+@keyframes jump {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.1, 0.86);
+  }
+  52% {
+    transform: translateY(-16%) scale(0.94, 1.07);
+  }
+  84% {
+    transform: scale(1.07, 0.91);
+  }
+}
+@keyframes cheer-l {
+  50% {
+    transform: rotate(24deg);
+  }
+}
+@keyframes cheer-r {
+  50% {
+    transform: rotate(-24deg);
+  }
+}
+/* Resting: paused, or a serious moment. He only breathes and blinks, slowly. */
+.serious .glowy-pop {
+  animation: none;
+}
+.serious .glowy svg {
+  animation-duration: 5.5s;
+}
+.serious .glowy .head,
+.serious .glowy .look,
+.serious .glowy .arm-l,
+.serious .glowy .arm-r {
+  animation: none;
+}
+
+/* ---------- Crowd ---------- */
+.crowd {
+  --fan: clamp(40px, 12vw, 66px);
+  position: relative;
+  align-self: stretch;
+  overflow: hidden;
+  /* Headroom for a jumping fan's lightstick, without pushing the crowd down the page. */
+  --headroom: calc(var(--fan) * 0.36);
+  margin: calc(var(--headroom) * -1) -14px 0;
+  padding-top: calc(var(--fan) * 0.16 + var(--headroom));
+  pointer-events: none;
+}
+.crowdbox {
+  align-items: stretch;
+  text-align: center;
+}
+.backrow {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 110px;
+  max-height: 78%;
+}
+.fans {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-right: 2%;
+}
+.fan {
+  flex: 0 1 var(--fan);
+  height: auto;
+  aspect-ratio: 100 / 142;
+  overflow: visible;
+}
+/* In the dark: the same fan, seen by stage light only. */
+.fan:not(.on) {
+  --dim: 40%;
+}
+.fan:not(.on) .fanbody {
+  --shade: #1c1120;
+}
+.fan [fill^="var"],
+.fan [stroke^="var"] {
+  transition:
+    fill 0.5s,
+    stroke 0.5s;
+}
+.fan:not(.on) [fill="var(--hair)"] {
+  fill: color-mix(in srgb, var(--hair) var(--dim), var(--shade));
+}
+.fan:not(.on) [fill="var(--extra)"] {
+  fill: color-mix(in srgb, var(--extra) var(--dim), var(--shade));
+}
+.fan:not(.on) [fill="var(--top)"] {
+  fill: color-mix(in srgb, var(--top) var(--dim), var(--shade));
+}
+.fan:not(.on) [fill="var(--skin)"] {
+  fill: color-mix(in srgb, var(--skin) var(--dim), var(--shade));
+}
+.fan:not(.on) [stroke="var(--hair)"] {
+  stroke: color-mix(in srgb, var(--hair) var(--dim), var(--shade));
+}
+.fan:not(.on) [stroke="var(--extra)"] {
+  stroke: color-mix(in srgb, var(--extra) var(--dim), var(--shade));
+}
+.fan:not(.on) [stroke="var(--skin)"] {
+  stroke: color-mix(in srgb, var(--skin) var(--dim), var(--shade));
+}
+.fanbody {
+  transform-origin: 50px 150px;
+  animation: bop 2.8s ease-in-out var(--beat) infinite;
+}
+.fanarm {
+  transform-origin: 74px 122px;
+  animation: swing 2.8s ease-in-out var(--beat) infinite;
+}
+.fan:not(.on) .fanarm {
+  translate: 0 14px;
+}
+@keyframes bop {
+  50% {
+    transform: translateY(5px) rotate(-1.5deg);
+  }
+}
+@keyframes swing {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+.hush .fanbody,
+.hush .fanarm {
+  animation-duration: 6s;
+}
+.cheer .fanbody {
+  animation: fanjump 0.7s ease-in-out calc(var(--beat) * 0.2) infinite;
+}
+/* After the encore they settle, so nothing keeps jumping under the words. */
+.end.cheer .fanbody {
+  animation-iteration-count: 8;
+}
+.cheer .fanarm {
+  animation-duration: 0.9s;
+}
+@keyframes fanjump {
+  50% {
+    transform: translateY(-11px);
+  }
+}
+.cheer .newest {
+  transform-origin: 50% 100%;
+  animation: newfan 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes newfan {
+  0% {
+    transform: scale(0.8);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+}
+/* On the start and sign-in screens the crowd needs the room a big window has. */
+.start > .crowd {
+  display: none;
+}
+
+/* ---------- Curtains on the LED wall ---------- */
+.board {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  display: grid;
+}
+.curtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.curtain.open {
+  visibility: hidden;
+  transition: visibility 0s 0.9s;
+}
+.drape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background: repeating-linear-gradient(90deg, #a1233a 0 9px, #d23d52 16px 22px, #a1233a 34px);
+  box-shadow: inset 0 -12px 0 -4px #ffd23f;
+  transition: transform 0.85s cubic-bezier(0.6, 0, 0.3, 1);
+}
+.drape-left {
+  left: 0;
+  transform-origin: 0 0;
+}
+.drape-right {
+  right: 0;
+  transform-origin: 100% 0;
+}
+.curtain:not(.open) .drape {
+  animation: rustle 5s ease-in-out infinite;
+}
+.curtain:not(.open) .drape-right {
+  animation-delay: -2s;
+}
+@keyframes rustle {
+  50% {
+    transform: skewX(0.6deg) scaleX(1.012);
+  }
+}
+.curtain.open .drape-left {
+  transform: translateX(-102%);
+}
+.curtain.open .drape-right {
+  transform: translateX(102%);
+}
+.valance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 30px;
+  background: radial-gradient(circle at 50% 0, #d23d52 0 21px, #ffd23f 21px 24px, transparent 25px)
+    50% 0 / 46px 30px repeat-x;
+  transition: transform 0.6s 0.2s;
+}
+.curtain.open .valance {
+  transform: translateY(-110%);
+}
+.curtain-sign {
+  position: relative;
+  margin: 24px 16px 8px;
+  padding: 12px 20px;
+  max-width: 17em;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    600 clamp(20px, 2.2vw, 28px) / 1.3 var(--font-display),
+    sans-serif;
+  text-align: center;
+}
+
+/* ---------- Confetti and sparklers ---------- */
+.burst {
+  position: absolute;
+  /* Behind Glowy, in front of the set. */
+  z-index: 0;
+  left: 50%;
+  bottom: 55%;
+  pointer-events: none;
+}
+.burst i {
+  position: absolute;
+  width: 10px;
+  height: 6px;
+  border-radius: 1.5px;
+  opacity: 0;
+  animation: burst 1.7s cubic-bezier(0.15, 0.7, 0.4, 1);
+}
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 50px)) rotate(var(--turn));
+  }
+}
+.confetti rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(var(--turn));
+  animation: fall 2.6s cubic-bezier(0.2, 0.5, 0.4, 1) backwards;
+}
+@keyframes fall {
+  from {
+    transform: translateY(-45vh) rotate(calc(var(--turn) + 540deg));
+  }
+}
+.sparkler {
+  position: relative;
+  z-index: 1;
+}
+.sparks {
+  transform-origin: 22px 104px;
+  animation: fizz 1.3s ease-in-out infinite;
+}
+.sparkler + .glowy + .sparkler .sparks {
+  animation-delay: -0.6s;
+}
+@keyframes fizz {
+  50% {
+    transform: scale(0.94, 0.8);
+  }
+}
+
+/* ---------- Serious moments: the arena empties and holds still ---------- */
+.serious .beams,
+.serious .seats {
+  opacity: 0;
+}
+.serious .set .arches,
+.serious .set .speaker {
+  opacity: 0.12;
+}
+.serious .set * {
+  animation: none;
+}
+
+/* ---------- Pause stops the arena too (important: it must beat every rule above) ---------- */
+.is-paused *,
+.is-paused *::before {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Motion switch ---------- */
+.motionswitch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid #fbeff455;
+  background: #0b060d;
+  color: #fbeff4;
+  font:
+    500 15px/1.1 var(--font-display),
+    sans-serif;
+  cursor: pointer;
+}
+.motionswitch i {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--sun);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.motionswitch[aria-checked="false"] i {
+  background: #e8d6df;
+}
+.topbar .motionswitch + .helpbtn {
+  margin-left: 0;
+}
+@media (max-width: 599px) {
+  .topbar {
+    gap: 8px;
+  }
+  .topbar .chip {
+    font-size: 15px;
+    padding: 8px 10px;
+  }
+  .topbar .helpbtn {
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+  .topbar .timebar {
+    width: 28px;
+  }
+  .motionswitch {
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 7px;
+    font-size: 13px;
+  }
+}
+
+/* Narrow phones: the three things in the top bar still share one line. */
+@media (max-width: 399px) {
+  .topbar .chip {
+    font-size: 14px;
+    padding: 8px;
+  }
+  .topbar .helpbtn {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .motionswitch {
+    padding: 3px 5px;
+  }
+}
+@media (max-width: 899px) and (max-height: 760px) {
+  .show .marquee.led {
+    padding: 11px 12px;
+  }
+}
+
+/* ---------- Big windows ---------- */
+@media (min-width: 900px) {
+  .crowd {
+    --fan: clamp(76px, 15vh, 150px);
+    margin-inline: calc(50% - 50vw);
+    width: 100vw;
+  }
+  .backrow {
+    height: 150px;
+  }
+  .lesson .set .speaker {
+    height: 48%;
+  }
+  .start > .crowd {
+    display: block;
+    align-self: end;
+  }
+  .end .crowd {
+    --fan: 84px;
+    width: auto;
+    margin-inline: 0;
+  }
+}
+/* A phone on its side has no room for scenery. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .crowd {
+    --fan: 40px;
+    width: auto;
+    margin-inline: 0;
+  }
+  .start > .crowd {
+    display: none;
+  }
+}
+
+/* ---------- Motion switched off: everything rests in its finished place ---------- */
+:root[data-motion="off"] .show *,
+:root[data-motion="off"] .show *::before {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-motion="off"] .is-talking .glowy .puff,
+:root[data-motion="off"] .is-talking .cone {
+  transform: none;
+}

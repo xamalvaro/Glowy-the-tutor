@@ -60,7 +60,8 @@
   font-size: 1.25em;
 }
 .is-paused .onstage,
-.is-paused .crowdbox {
+.is-paused .crowd,
+.is-paused .sticks {
   opacity: 0.45;
   filter: saturate(0.5);
 }
@@ -69,13 +70,4 @@
 }
 .btn.resume {
   flex: 1 1 auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  .timebar i {
-    transition: none;
-  }
-  .status.thinking .wave b {
-    animation: none;
-    opacity: 1;
-  }
 }

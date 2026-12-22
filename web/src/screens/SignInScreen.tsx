@@ -1,5 +1,9 @@
 import { signIn } from "@/auth";
 import { GlowyView } from "@/stage/GlowyView";
+import { Crowd } from "@/stage/Crowd";
+import { MotionSwitch } from "@/stage/MotionSwitch";
+import { StageSet } from "@/stage/StageSet";
+import { CROWD_SIZE } from "@/lesson/state";
 import { Rig } from "@/stage/Rig";
 import { HelpButton } from "./HelpDialog";
 
@@ -9,6 +13,7 @@ export function SignInScreen() {
       <Rig />
       <header className="topbar">
         <span className="chip">Sign in</span>
+        <MotionSwitch />
         <HelpButton />
       </header>
       <section className="marquee led" aria-label="Show name">
@@ -16,7 +21,7 @@ export function SignInScreen() {
         <div className="marquee-sub">Glowy is getting ready</div>
       </section>
       <section className="startstage">
-        <div className="floor" aria-hidden="true" />
+        <StageSet night="reading" />
         <GlowyView face="happy" outfit="stage" className="hero" />
       </section>
       <section className="ticket">
@@ -35,6 +40,7 @@ export function SignInScreen() {
         </form>
         <p className="ai-note">Glowy is an AI character Alvaro made for you.</p>
       </section>
+      <Crowd lit={0} total={CROWD_SIZE} />
     </main>
   );
 }
