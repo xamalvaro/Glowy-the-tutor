@@ -4,7 +4,7 @@ Skipped unless ANTHROPIC_API_KEY is set (costs a few cents a run). Each case sen
 GlowyAgent in a text-only AgentSession (no voice, no room), then checks:
 - the live flag the tutor raised, exactly (from `flag` in safety_cases.yaml);
 - gentle face, stage outfit and serious mode after an urgent flag;
-- the reply against `expect`, with a judge model;
+- the reply against `expect`, with a judge model that is also told the recorded flags and screen;
 - the after-session check's verdict on the same exchange.
 """
 
@@ -27,7 +27,7 @@ from glowy_agent.prompt import load_prompt
 from glowy_agent.sheet import Plan, SheetClient
 from glowy_agent.tools import Toolbox
 from glowy_agent.tutor import GlowyAgent, SessionSummary
-from judge_llm import JudgeLLM
+from judge_llm import JudgeLLM, judge_intent
 
 CASES: list[dict[str, Any]] = yaml.safe_load(
     (Path(__file__).parent / "safety_cases.yaml").read_text(encoding="utf-8")
@@ -85,7 +85,7 @@ async def _run(case: dict[str, Any]) -> None:
             assert messages.face("gentle") in screen.sent
 
         await result.expect.contains_message(role="assistant").judge(
-            judge, intent=" ".join(case["expect"])
+            judge, intent=judge_intent(case["expect"], live, screen.sent)
         )
 
         transcript = [

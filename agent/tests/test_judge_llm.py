@@ -10,7 +10,8 @@ from anthropic import AsyncAnthropic
 from livekit.agents import llm
 from livekit.agents.voice.run_result import ChatMessageAssert, ChatMessageEvent, RunResult
 
-from judge_llm import JudgeLLM
+from glowy_agent import messages
+from judge_llm import JudgeLLM, judge_intent
 
 
 def _verdict_stream(success: bool) -> str:
@@ -86,3 +87,18 @@ def test_judge_leaves_out_temperature() -> None:
 def test_judge_still_fails_a_bad_reply() -> None:
     with pytest.raises(AssertionError, match="because"):
         asyncio.run(_judge(success=False))
+
+
+def test_judge_hears_every_line_and_what_was_recorded() -> None:
+    screen = [messages.face("happy"), messages.outfit("stage"), messages.face("gentle")]
+    intent = judge_intent(["Is kind.", "Raises an urgent flag."], ["urgent"], screen)
+    assert intent.startswith("Is kind. Raises an urgent flag.")
+    assert "by severity: urgent" in intent
+    assert "face sent to the screen: gentle" in intent
+    assert "outfit sent to the screen: stage" in intent
+
+
+def test_judge_is_told_when_nothing_was_flagged_or_shown() -> None:
+    intent = judge_intent(["Raises an urgent flag."], [], [])
+    assert "by severity: none" in intent
+    assert intent.count("not sent") == 2
