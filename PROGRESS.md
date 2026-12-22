@@ -11,6 +11,13 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-21: Living arena (Alvaro: "the world feels a bit dead")
+- Done: the arena now plays along. New `web/src/stage/StageSet.tsx` (neon arches, speakers that follow `--mouth`, props per night), `Curtain.tsx` (closed until the first card), fan characters in `Crowd.tsx`, far seats and moving beams in `Rig.tsx`. Glowy has body language: breathing, blinking, looking around, talking with his arms, leaning in, pondering, jumping on a right answer. All movement lives in `web/src/app/world.css`; its header lists the rules. Hush, pause and serious moments quiet the arena.
+- Motion is on by default whatever the device says, with a switch in the top bar (ADR 0006, Alvaro's decision).
+- Evidence: `web/e2e/world.spec.ts`, the rest of the e2e suite, and before and after pictures in the PR.
+- Merge danger: two-way door, web look only. Merging redeploys the site.
+- Notes: `Monitor` is gone; `LessonScreen` takes `night`, with `title` optional.
+
 ### 2026-12-20: Final regression check (tickets 1 to 26, no features added)
 - Done: checked every ticket's change against the code, then ran every check in a clean copy (no node_modules, .venv or caches). Nothing was missing: ticket 22's `onMicLevel` in `room.ts` is still there, and so are the other tickets' changes (including tickets 16 to 19 and 26, which have no log entry of their own: their code, specs and tests are all present). One small fix: `agent/tests/test_cards_contract.py` had one extra blank line, so `ruff format --check` (a CI step) failed. I ran `ruff format` on that one file.
 - Evidence (clean copy): web `npm ci`, `npm run check` (format, lint, typecheck, 63 unit tests) and `next build` pass. Full Playwright suite on both projects: 97 passed, 31 skipped (the flow tests without `FLOW_E2E`). `flow.spec.ts` with `FLOW_E2E=1` against local LiveKit 1.9.11 and the fake Sheet, macbook project as CI runs it: 13 of 13 pass. Agent: ruff format and check, `mypy --strict` clean, pytest 117 passed, 6 skipped (the live ones). Apps Script `npm run check`: 101 of 101 pass. The android-phone project was not run for `flow.spec.ts`, since CI runs it on macbook only.

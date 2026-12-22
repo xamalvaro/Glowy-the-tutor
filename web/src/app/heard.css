@@ -30,8 +30,3 @@
 .status.hearing .wave b:nth-child(4) {
   height: calc(6px + 14px * var(--mic, 0) * 0.7);
 }
-@media (prefers-reduced-motion: reduce) {
-  .status.hearing .wave b {
-    transition: none;
-  }
-}

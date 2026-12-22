@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type Ref } from "react";
+import { useMemo } from "react";
 import { glowySvg, type Face, type Outfit } from "@/glowy/glowy";
 
 const FACE_LABEL: Record<Face, string> = {
@@ -17,31 +17,32 @@ const FACE_LABEL: Record<Face, string> = {
 };
 
 /**
- * Glowy on screen. The mouth carries the CSS variable `--mouth`; the lesson screen
- * sets it from the voice loudness through `mouthRef`.
+ * Glowy on screen. His mouth and body follow the CSS variable `--mouth`, which the lesson
+ * screen sets on the stage around him from the loudness of his voice.
  */
 export function GlowyView({
   face,
   outfit,
-  mouthRef,
   className = "",
 }: {
   face: Face;
   outfit: Outfit;
-  mouthRef?: Ref<HTMLDivElement>;
   className?: string;
 }) {
   const markup = useMemo(() => glowySvg(face, outfit), [face, outfit]);
   return (
-    <div ref={mouthRef} className={`glowy ${className}`}>
-      <svg
-        viewBox="0 0 240 300"
-        role="img"
-        aria-label={FACE_LABEL[face]}
-        // The drawing numbers its gradients as it is made, so server and browser differ.
-        suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: markup }}
-      />
+    <div className={`glowy ${className}`}>
+      {/* A new outfit remounts this, so he pops into it. */}
+      <span key={outfit} className="glowy-pop">
+        <svg
+          viewBox="0 0 240 300"
+          role="img"
+          aria-label={FACE_LABEL[face]}
+          // The drawing numbers its gradients as it is made, so server and browser differ.
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: markup }}
+        />
+      </span>
     </div>
   );
 }

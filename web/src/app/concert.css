@@ -9,50 +9,15 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  overflow-x: clip;
   transition: background 0.6s;
 }
 .show > * {
   position: relative;
   z-index: 1;
 }
-.show > .rig,
 .show > .confetti {
   position: absolute;
   z-index: 0;
-}
-
-/* lighting rig */
-.rig {
-  inset: 0 0 auto 0;
-  height: 70%;
-  pointer-events: none;
-}
-.rig .truss {
-  position: absolute;
-  top: 56px;
-  left: 0;
-}
-.rig .beams {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  mix-blend-mode: screen;
-  opacity: 0.8;
-}
-.cheer .beam {
-  transform-origin: 50% 0;
-  animation: sweep 1.25s ease-in-out 2;
-}
-@keyframes sweep {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  50% {
-    transform: rotate(4deg);
-  }
 }
 
 /* serious moments: beams off, soft blue house lights */
@@ -62,9 +27,6 @@
 body:has(.serious) {
   background: radial-gradient(90% 55% at 50% 30%, #1d3556 0%, #14233b 55%, #0b1422 100%);
   background-attachment: fixed;
-}
-.serious .rig .beams {
-  opacity: 0;
 }
 .serious .helpbtn {
   box-shadow:
@@ -365,33 +327,9 @@ body:has(.serious) {
   min-height: 190px;
   padding-bottom: 8px;
 }
-.floor {
-  position: absolute;
-  z-index: 0;
-  left: 0;
-  right: 0;
-  top: 22%;
-  bottom: 0;
-  background:
-    radial-gradient(ellipse 50% 40% at 50% 50%, #ffe98a1a, transparent),
-    linear-gradient(#3a2343, #1c0f21);
-  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
-  border-bottom: 14px solid #0b060d;
-}
-.monitor {
-  position: absolute;
-  bottom: 14px;
-  left: 4%;
-  pointer-events: none;
-}
-.monitor + .monitor {
-  left: auto;
-  right: 4%;
-}
 .glowy {
   position: relative;
   z-index: 1;
-  --mouth: 1;
   filter: drop-shadow(0 0 18px #ffd23f55);
 }
 .glowy svg {
@@ -402,7 +340,7 @@ body:has(.serious) {
 .glowy .mouth {
   transform-box: fill-box;
   transform-origin: center;
-  transform: scaleY(var(--mouth));
+  transform: scaleY(var(--mouth, 1));
 }
 .performer {
   width: clamp(104px, 28vw, 150px);
@@ -476,11 +414,6 @@ body:has(.serious) {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-.crowd {
-  width: 100%;
-  max-width: 560px;
-  height: auto;
 }
 .sticks {
   font:
@@ -660,9 +593,6 @@ body:has(.serious) {
 .sparkler {
   flex: none;
 }
-.end .floor {
-  top: 40%;
-}
 .confetti {
   inset: 0 0 auto 0;
   height: min(40%, 40dvh);
@@ -671,9 +601,6 @@ body:has(.serious) {
 
 /* Phones: shorter crowd and stage so the lesson and controls fit */
 @media (max-width: 899px) {
-  .crowd {
-    max-width: 300px;
-  }
   .lesson .onstage {
     min-height: 150px;
   }
@@ -715,9 +642,11 @@ body:has(.serious) {
     grid-template-areas:
       "top top"
       "stage led"
-      "crowd ctrl";
+      "count ctrl"
+      "crowd crowd";
+    grid-template-rows: auto auto auto 1fr;
     gap: 18px 28px;
-    padding: 22px 32px 28px;
+    padding: 22px 32px 0;
     align-content: start;
   }
   .lesson .topbar,
@@ -727,14 +656,23 @@ body:has(.serious) {
   }
   .lesson .onstage {
     grid-area: stage;
-    min-height: 420px;
+    min-height: 400px;
   }
   .lesson .wall {
     grid-area: led;
   }
+  /* The count sits beside the buttons; the crowd fills the bottom of the window. */
   .lesson .crowdbox {
+    display: contents;
+  }
+  .lesson .sticks {
+    grid-area: count;
+    align-self: center;
+    justify-self: center;
+  }
+  .lesson .crowd {
     grid-area: crowd;
-    align-items: flex-start;
+    align-self: end;
   }
   .lesson .controls {
     grid-area: ctrl;
@@ -745,7 +683,7 @@ body:has(.serious) {
     width: clamp(180px, 20vw, 240px);
   }
   .lesson .card {
-    min-height: 330px;
+    min-height: clamp(270px, 38vh, 330px);
   }
   .lesson .sub {
     font-size: 26px;
@@ -793,14 +731,18 @@ body:has(.serious) {
     grid-template-areas:
       "top top"
       "sign ticket"
-      "stage ticket";
-    grid-template-rows: auto auto 1fr;
+      "stage ticket"
+      "crowd crowd";
+    grid-template-rows: auto auto 1fr auto;
   }
   .start > .topbar {
     grid-area: top;
   }
   .start > .marquee {
     grid-area: sign;
+  }
+  .start > .crowd {
+    grid-area: crowd;
   }
   .start > .startstage {
     grid-area: stage;
@@ -812,12 +754,14 @@ body:has(.serious) {
     max-width: 440px;
   }
   .start .hero {
-    width: 220px;
+    width: clamp(220px, 30vh, 400px);
   }
   /* end: one centred column */
   .end {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: none;
+    grid-template-rows: none;
+    padding-bottom: 28px;
     justify-items: center;
   }
   .end > * {
@@ -826,16 +770,5 @@ body:has(.serious) {
   }
   .end > .topbar {
     max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wave b,
-  .cheer .beam {
-    animation: none;
-  }
-  .helpbtn,
-  .show {
-    transition: none;
   }
 }

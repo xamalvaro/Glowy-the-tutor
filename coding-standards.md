@@ -13,7 +13,7 @@ Alvaro owns this file. Read it, change it, and agents follow it.
 - `strict: true`, `noUncheckedIndexedAccess: true`. Every `any` is a leak; use `unknown` and narrow.
 - Data from outside (Apps Script replies, LiveKit data messages) is parsed with zod at the edge.
 - Every server route checks the signed-in email against `ALLOWED_EMAILS` first.
-- Accessibility is a feature: 44px tap targets, Atkinson Hyperlegible for anything she reads, respects reduced motion, works at 360px wide and on a MacBook.
+- Accessibility is a feature: 44px tap targets, Atkinson Hyperlegible for anything she reads, motion can be switched off on every screen (ADR 0006), works at 360px wide and on a MacBook.
 - Glowy's drawing lives in one module (`web/src/glowy/`) with one entry point: `glowySvg(face, outfit)`.
 
 ## agent/ (Python, LiveKit Agents)

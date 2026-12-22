@@ -254,7 +254,7 @@ export function Show() {
       thinking={thinking}
       hearing={hearing}
       micRef={micRef}
-      title={subject === "math" ? "Math night" : "Reading night"}
+      night={subject}
       onLeave={leave}
     />
   );
