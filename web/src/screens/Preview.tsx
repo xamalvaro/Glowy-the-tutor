@@ -1,8 +1,8 @@
 "use client";
 
-import { useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import type { AgentMessage } from "@/lesson/messages";
-import { initialLesson, lessonReducer, type LessonState } from "@/lesson/state";
+import { initialLesson, lessonReducer, type LessonAction, type LessonState } from "@/lesson/state";
 import { EndScreen } from "./EndScreen";
 import { LessonScreen } from "./LessonScreen";
 import { SoundCheckStart } from "./SoundCheckStart";
@@ -35,6 +35,7 @@ const SCENES: Record<string, AgentMessage[]> = {
     { type: "caption", text: "Read it with me." },
     { type: "face", face: "excited" },
   ],
+  "lesson-live": [{ type: "card", card: { kind: "sentence", text: "The big ship has a chip." } }],
   "lesson-soundcheck": [
     { type: "card", card: { kind: "sentence", text: "1\u2002ship\n2\u2002chip\n3\u2002chop" } },
     { type: "caption", text: "Which one says chip? Like a potato chip." },
@@ -48,6 +49,29 @@ const SCENES: Record<string, AgentMessage[]> = {
   ],
 };
 
+/** `lesson-live`: he answers, listens and thinks in turn, so the changes between them can be seen. */
+const TURNS = [
+  { face: "happy", talking: true, thinking: false },
+  { face: "listening", talking: false, thinking: false },
+  { face: "thinking", talking: false, thinking: true },
+  { face: "excited", talking: true, thinking: false },
+] as const;
+const TURN_MS = 1700;
+
+function useTurns(on: boolean, dispatch: (action: LessonAction) => void) {
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => setTurn((n) => (n + 1) % TURNS.length), TURN_MS);
+    return () => clearInterval(t);
+  }, [on]);
+  const now = TURNS[turn] ?? TURNS[0];
+  useEffect(() => {
+    if (on) dispatch({ type: "agent", message: { type: "face", face: now.face } });
+  }, [on, now, dispatch]);
+  return on ? now : null;
+}
+
 function build(screen: string): LessonState {
   const base = initialLesson(screen === "lesson-math" ? "producer" : "lyric");
   const messages = SCENES[screen] ?? [];
@@ -57,6 +81,7 @@ function build(screen: string): LessonState {
 export function Preview({ screen }: { screen: string }) {
   const [state, dispatch] = useReducer(lessonReducer, screen, build);
   const mouthRef = useRef<HTMLDivElement>(null);
+  const live = useTurns(screen === "lesson-live", dispatch);
   if (screen === "start") {
     return <StartScreen busy={false} failure={null} plan={null} onStart={() => {}} />;
   }
@@ -123,8 +148,8 @@ export function Preview({ screen }: { screen: string }) {
       dispatch={dispatch}
       link={null}
       mouthRef={mouthRef}
-      talking={screen === "lesson-math"}
-      thinking={screen === "lesson-groups"}
+      talking={live?.talking ?? screen === "lesson-math"}
+      thinking={live?.thinking ?? screen === "lesson-groups"}
       night={screen === "lesson-math" ? "math" : "reading"}
       title={screen === "lesson-soundcheck" ? "Sound check" : undefined}
       cheers={screen !== "lesson-soundcheck"}

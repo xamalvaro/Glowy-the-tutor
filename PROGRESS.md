@@ -11,6 +11,11 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-21: Glowy's moods blend (Alvaro: he stutters when he starts or stops talking)
+- Done: two causes. State classes swapped his CSS animations, which restarts them, and a new face redraws his arms in a new place. Now every movement runs all the time and only its strength fades (`--talk`, `--hear`, `--think`, `--cheer` in `world.css`), and `GlowyView` swings the arms and fades the colour over 0.6 s.
+- Evidence: new "never jumps" test in `web/e2e/world.spec.ts`. His hands peaked at 4.4 drawing units per ms at a change of turn before, 0.53 after. Preview screen `lesson-live` cycles his moods.
+- Merge danger: two-way door, web look only.
+
 ### 2026-12-22: Sound check, the first-visit placement
 - Done: on the learner's first visit the site opens straight on Glowy's sound check. He asks up to five questions per skill, reading then math, and stops each subject after two misses in a part. The start skill for each goes into the new Placement tab, the Skills tab gets the full ladder, the Plan gets an `auto` row for each subject, and Alvaro gets an email. If she stops half way it carries on next time. Reading and math lessons then take turns. The guardian gets normal lessons plus a button to try it with nothing saved.
 - Evidence: agent 138 tests, Apps Script 111, web 66 unit, 123 screen checks, 17 flow tests against a local LiveKit and the fake Sheet. Not run: a real voice session, and the new live safety cases, which need the real keys (Launch Glowy runs them).
