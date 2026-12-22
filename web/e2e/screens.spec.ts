@@ -8,6 +8,11 @@ const SCREENS = [
   "lesson-groups",
   "lesson-sentence",
   "lesson-serious",
+  "lesson-soundcheck",
+  "soundcheck",
+  "soundcheck-resume",
+  "soundcheck-mic",
+  "start-guardian",
   "end",
   "end-gentle",
   "end-silence",
@@ -82,4 +87,24 @@ test("lesson: LED wall shows the number line and captions; serious mode brings h
   await page.goto("/preview?screen=lesson-serious");
   await expect(page.locator("main.serious")).toBeVisible();
   await expect(page.locator(".helpbtn.forward")).toBeVisible();
+});
+
+test("sound check on a small phone: the button covers none of the words", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const screen of ["soundcheck", "soundcheck-resume"]) {
+    await page.goto(`/preview?screen=${screen}`);
+    const go = await page.getByRole("button", { name: "Let's go" }).boundingBox();
+    const note = await page.getByText("Chrome will ask to use your microphone").boundingBox();
+    if (!go || !note) throw new Error("missing");
+    expect(note.y + note.height).toBeLessThanOrEqual(go.y);
+    expect(go.y + go.height).toBeLessThanOrEqual(740);
+  }
+});
+
+test("sound check: nobody cheers when an answer lights a Glowstick", async ({ page }) => {
+  await page.goto("/preview?screen=lesson-soundcheck");
+  await expect(page.getByText("3 of 10 Glowsticks lit")).toBeVisible();
+  await expect(page.locator(".show.lesson.cheer")).toHaveCount(0);
+  await page.goto("/preview?screen=lesson-reading");
+  await expect(page.locator(".show.lesson.cheer")).toHaveCount(1);
 });

@@ -25,6 +25,9 @@ Use these exact words in specs, file names, functions, Sheet tabs and on screen.
 - **Session**: one live voice conversation, at most 20 minutes.
 - **Quick check**: 5 to 10 items at the end of a lesson step that produce a Result.
 - **Result**: one row in the Results tab, in the progress tracker's log format.
+- **Sound check**: the placement Glowy runs by voice on the learner's first visit. Finds the skill where reading and math each start. On screen and out loud it's always "sound check", never "test". In code: `placement`.
+- **Part**: up to five sound check questions on one skill. Four right passes it; two misses end it, and that skill is where she starts.
+- **Ladder**: the fixed order of skills for a subject, in `LADDER` (`apps-script/lib.js`).
 - **Screen card**: what the tutor puts on screen big: a word, a sentence, a number line or equal groups. Sent with the `show_on_screen` tool.
 
 ## Safety

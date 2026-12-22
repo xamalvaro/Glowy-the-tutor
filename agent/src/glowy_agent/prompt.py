@@ -1,4 +1,4 @@
-"""Fills `prompts/tutor.md` with today's plan and the learner profile."""
+"""Fills the prompts: `tutor.md` for lessons, `placement.md` for the sound check."""
 
 import re
 from pathlib import Path
@@ -6,6 +6,8 @@ from pathlib import Path
 from glowy_agent.sheet import Plan
 
 PROMPT_PATH = Path(__file__).resolve().parents[2] / "prompts" / "tutor.md"
+PLACEMENT_PATH = PROMPT_PATH.with_name("placement.md")
+SHARED_FROM = "\nBOUNDARIES\n"  # tutor.md from here on (boundaries and safety) holds in every mode
 
 
 def format_plan(plan: Plan | None, subject: str = "") -> str:
@@ -50,3 +52,13 @@ def load_prompt(
     plan: Plan | None, profile: str = "", path: Path = PROMPT_PATH, subject: str = ""
 ) -> str:
     return render_prompt(path.read_text(encoding="utf-8"), plan, profile, subject)
+
+
+def load_placement_prompt() -> str:
+    """The sound check's own rules, plus the boundaries and safety rules straight from the tutor
+    prompt, so the two can never disagree."""
+    _, marker, rules = PROMPT_PATH.read_text(encoding="utf-8").partition(SHARED_FROM)
+    if not marker:
+        raise ValueError("tutor.md has no BOUNDARIES section")
+    template = PLACEMENT_PATH.read_text(encoding="utf-8")
+    return template.replace("{{shared_rules}}", marker.strip() + "\n" + rules.strip())

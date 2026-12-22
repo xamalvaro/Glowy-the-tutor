@@ -1,0 +1,41 @@
+/* The sound check: her first visit, and the guardian's button to try it. */
+.soundcheck .lead {
+  margin: 4px 0 10px;
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+/* Answer choices come one per line ("1 ship", "2 chip", "3 chop"), lined up on the left. */
+.soundcheck-show {
+  display: contents;
+}
+.soundcheck-show .sentence {
+  white-space: pre-line;
+  text-align: left;
+}
+
+/* Short phones: the button sticks to the bottom, so everything above it must fit. */
+@media (max-width: 899px) and (max-height: 800px) {
+  .soundcheck .marquee {
+    display: none;
+  }
+}
+
+.trysoundcheck {
+  display: grid;
+  justify-items: center;
+  margin-top: 8px;
+  font-size: 15px;
+  color: #5b4752;
+}
+.trysoundcheck button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

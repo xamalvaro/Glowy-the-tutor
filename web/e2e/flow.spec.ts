@@ -56,7 +56,7 @@ async function clearRooms() {
 
 test.beforeEach(async () => {
   await clearRooms();
-  await sheet({ plan: null, usage: [] });
+  await sheet({ plan: null, usage: [], placement: null });
 });
 
 async function learner(
@@ -141,7 +141,12 @@ async function joinGlowy(browser: Browser) {
  * Start a show with Glowy already in the room: the start request is held back until he has
  * joined, so the learner's page finds him in the room when it joins.
  */
-async function startShowWithGlowy(page: Page, browser: Browser, visit = true) {
+async function startShowWithGlowy(
+  page: Page,
+  browser: Browser,
+  visit = true,
+  button = "Start the show",
+) {
   let glowy: Awaited<ReturnType<typeof joinGlowy>> | undefined;
   await page.route("**/api/session", async (route) => {
     const response = await route.fetch();
@@ -149,7 +154,7 @@ async function startShowWithGlowy(page: Page, browser: Browser, visit = true) {
     await route.fulfill({ response });
   });
   if (visit) await page.goto("/");
-  await page.getByRole("button", { name: "Start the show" }).click();
+  await page.getByRole("button", { name: button }).click();
   await expect(page.locator(".show.lesson")).toBeVisible();
   if (!glowy) throw new Error("Glowy did not join");
   return glowy;
@@ -360,4 +365,94 @@ test("the wrong Google account lands on a Glowy page with a way back", async ({ 
   ).toBeVisible();
   await expect(page.getByText("Sign out and use your own account.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out and try again" })).toBeVisible();
+});
+
+const UNCHECKED = { checked: [], startSkillId: null };
+const SETTLED = {
+  reading: { checked: ["R-cvc"], startSkillId: "R-cvc" },
+  math: { checked: ["M-add-10"], startSkillId: "M-add-10" },
+};
+const GUARDIAN = "guardian@example.com";
+
+/** What the server told Glowy to do, from her token in the open room. */
+async function modeInRoom(): Promise<unknown> {
+  const people = await rooms.listParticipants(await lessonRoomName());
+  const her = people.find((p) => p.identity.startsWith("learner-"));
+  return (JSON.parse(her?.metadata ?? "{}") as { mode?: string }).mode;
+}
+
+test("first visit: the site opens on the sound check, and it is gone once Glowy is done", async ({
+  browser,
+}) => {
+  // An older typed Plan row must not hide it.
+  await sheet({
+    plan: PLAN,
+    placement: { reading: UNCHECKED, math: UNCHECKED, guardianEmail: GUARDIAN },
+  });
+  const { context, page } = await learner(browser);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Hi! I'm Glowy" })).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  const glowy = await startShowWithGlowy(page, browser, false, "Let's go");
+  await expect(page.getByRole("heading", { name: "Sound check" })).toBeAttached();
+  expect(await modeInRoom()).toBe("sound_check");
+  const choices = { kind: "sentence", text: "1\u2002ship\n2\u2002chip\n3\u2002chop" };
+  await glowy.say({ type: "card", card: choices });
+  await expect(page.getByText("chip")).toBeVisible();
+
+  await sheet({ placement: { ...SETTLED, guardianEmail: GUARDIAN } });
+  await glowy.say({ type: "end", reason: "done", win: "Sound check done!" });
+  await page.getByRole("button", { name: "See you tomorrow" }).click();
+  await expect(page.getByRole("button", { name: "Start the show" })).toBeEnabled();
+  await expect(page.getByText("CVC words", { exact: true })).toBeVisible();
+  await glowy.close();
+  await context.close();
+});
+
+test("a sound check left half way is offered again", async ({ browser }) => {
+  await sheet({
+    placement: { reading: SETTLED.reading, math: UNCHECKED, guardianEmail: GUARDIAN },
+  });
+  const { context, page } = await learner(browser);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Let's finish the sound check" })).toBeVisible();
+  await context.close();
+});
+
+test("the guardian gets the normal start screen, and a trial only when he asks", async ({
+  browser,
+}) => {
+  await sheet({
+    plan: PLAN,
+    placement: { reading: UNCHECKED, math: UNCHECKED, guardianEmail: "learner@example.com" },
+  });
+  const { context, page } = await learner(browser);
+  const glowy = await startShowWithGlowy(page, browser);
+  expect(await modeInRoom()).toBeUndefined();
+  await glowy.close();
+  await context.close();
+
+  await clearRooms();
+  const again = await learner(browser);
+  const glowy2 = await startShowWithGlowy(again.page, browser, true, "Try her first-visit");
+  expect(await modeInRoom()).toBe("sound_check_trial");
+  await glowy2.close();
+  await again.context.close();
+});
+
+test("the learner can't turn a normal show into a trial", async ({ browser }) => {
+  await sheet({ plan: PLAN, placement: { ...SETTLED, guardianEmail: GUARDIAN } });
+  const { context, page } = await learner(browser);
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Try her first-visit" })).toHaveCount(0);
+  const grant = await page.evaluate(async () => {
+    const res = await fetch("/api/session", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ subject: "reading", outfit: "stage", trySoundCheck: true }),
+    });
+    return (await res.json()) as { soundCheck?: boolean };
+  });
+  expect(grant.soundCheck).toBe(false);
+  await context.close();
 });

@@ -9,7 +9,14 @@ import {
   type BrowserMessage,
 } from "./messages";
 
-export type SessionGrant = { sessionId: string; roomName: string; url: string; token: string };
+export type SessionGrant = {
+  sessionId: string;
+  roomName: string;
+  url: string;
+  token: string;
+  /** Glowy will run the sound check, not a lesson. */
+  soundCheck?: boolean;
+};
 
 export type StartFailure =
   | "not_signed_in"
@@ -40,12 +47,13 @@ export async function askForMic(): Promise<boolean> {
 export async function requestSession(
   subject: "reading" | "math",
   outfit: string,
+  trySoundCheck = false,
 ): Promise<{ ok: true; grant: SessionGrant } | { ok: false; reason: StartFailure }> {
   try {
     const res = await fetch("/api/session", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ subject, outfit }),
+      body: JSON.stringify({ subject, outfit, ...(trySoundCheck ? { trySoundCheck } : {}) }),
     });
     const body: unknown = await res.json().catch(() => null);
     if (res.ok && isGrant(body)) return { ok: true, grant: body };
@@ -222,34 +230,41 @@ export async function connectLesson(
   };
 }
 
-/**
- * Today's planned subject from GET /api/plan, or null when it can't be had
- * (no plan yet, Sheet down). The start screen then lets her pick.
- */
-export async function loadPlan(): Promise<{
-  subject: "reading" | "math";
-  skillName: string;
-  minutesLeft?: number;
-} | null> {
+export type Tonight = {
+  /** Today's planned subject, or null when it can't be had (no plan yet, Sheet down): she picks. */
+  plan: { subject: "reading" | "math"; skillName: string; minutesLeft?: number } | null;
+  /** The sound check comes first: "new" on her first visit, "resume" when she left it half way. */
+  soundCheck: "new" | "resume" | null;
+  /** The guardian is signed in, so he can try the sound check. */
+  guardian: boolean;
+};
+
+const NOTHING_KNOWN: Tonight = { plan: null, soundCheck: null, guardian: false };
+
+/** What GET /api/plan says about tonight. Anything unexpected counts as nothing known. */
+export async function loadTonight(): Promise<Tonight> {
   try {
     const res = await fetch("/api/plan", { cache: "no-store", signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return null;
+    if (!res.ok) return NOTHING_KNOWN;
     const body: unknown = await res.json().catch(() => null);
-    if (typeof body !== "object" || body === null) return null;
+    if (typeof body !== "object" || body === null) return NOTHING_KNOWN;
     const b = body as Record<string, unknown>;
-    if (
-      b.ok === true &&
-      (b.subject === "reading" || b.subject === "math") &&
-      typeof b.skillName === "string"
-    ) {
+    if (b.ok !== true) return NOTHING_KNOWN;
+    const soundCheck = b.soundCheck === "new" || b.soundCheck === "resume" ? b.soundCheck : null;
+    const guardian = b.guardian === true;
+    if ((b.subject === "reading" || b.subject === "math") && typeof b.skillName === "string") {
       const minutesLeft =
         typeof b.minutesLeft === "number" && Number.isFinite(b.minutesLeft)
           ? Math.max(0, Math.round(b.minutesLeft))
           : undefined;
-      return { subject: b.subject, skillName: b.skillName, minutesLeft };
+      return {
+        plan: { subject: b.subject, skillName: b.skillName, minutesLeft },
+        soundCheck,
+        guardian,
+      };
     }
-    return null;
+    return { plan: null, soundCheck, guardian };
   } catch {
-    return null;
+    return NOTHING_KNOWN;
   }
 }

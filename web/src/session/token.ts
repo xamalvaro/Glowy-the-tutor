@@ -5,8 +5,13 @@ import { OUTFITS } from "@/glowy/glowy";
 export const sessionRequest = z.object({
   subject: z.enum(["reading", "math"]),
   outfit: z.enum(OUTFITS),
+  /** The guardian trying out the sound check. Ignored for anyone else. */
+  trySoundCheck: z.boolean().optional(),
 });
 export type SessionRequest = z.infer<typeof sessionRequest>;
+
+/** What Glowy does in the room. The server decides; the browser can't ask for a real sound check. */
+export type SessionMode = "lesson" | "sound_check" | "sound_check_trial";
 
 export type LiveKitSettings = { url: string; apiKey: string; apiSecret: string };
 
@@ -72,12 +77,18 @@ export async function mintToken(
   settings: LiveKitSettings,
   request: SessionRequest,
   sessionId: string,
+  mode: SessionMode = "lesson",
 ): Promise<SessionGrant> {
   const roomName = `${ROOM_PREFIX}${sessionId}`;
   const token = new AccessToken(settings.apiKey, settings.apiSecret, {
     identity: `learner-${sessionId}`,
     ttl: "2m",
-    metadata: JSON.stringify({ sessionId, subject: request.subject, outfit: request.outfit }),
+    metadata: JSON.stringify({
+      sessionId,
+      subject: request.subject,
+      outfit: request.outfit,
+      ...(mode === "lesson" ? {} : { mode }),
+    }),
   });
   token.addGrant({
     roomJoin: true,

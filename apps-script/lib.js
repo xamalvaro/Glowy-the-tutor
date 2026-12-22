@@ -113,7 +113,10 @@ function validateRequest(body) {
     case "getPlan":
     case "getUsage":
     case "getProfile":
+    case "getPlacement":
       return { ok: true, value: {} };
+    case "logPlacement":
+      return validateLogPlacement(body);
     case "logSession":
       return validateLogSession(body);
     case "updateProfile":
@@ -226,9 +229,38 @@ function lastValidPlanIndex(planRows, skillRows) {
   return -1;
 }
 
-/** Today's Plan: the newest Plan row that can be used (a typo in a newer row is skipped, S10), joined with the Skills tab for the focus skill's name. */
-function buildPlan(planRows, skillRows) {
-  var at = lastValidPlanIndex(planRows, skillRows);
+function isAutoRow(row) {
+  return String(row[5] === undefined ? "" : row[5]).trim().toLowerCase() === "auto";
+}
+
+/** Index of the other subject's newest auto row that takes turns with the auto row at `newest`, or -1. A row the guardian typed ends the turns. */
+function otherSubjectIndex(planRows, skillRows, newest) {
+  if (newest < 0 || !isAutoRow(planRows[newest])) return -1;
+  var subject = subjectOf(String(planRows[newest][1]).trim());
+  for (var i = newest - 1; i >= 0; i--) {
+    if (planRowProblem(planRows[i], skillRows) !== "") continue;
+    if (!isAutoRow(planRows[i])) return -1;
+    if (subjectOf(String(planRows[i][1]).trim()) !== subject) return i;
+  }
+  return -1;
+}
+
+/**
+ * Index of the Plan row for the next lesson, or -1. Normally the newest usable row. After placement there is an auto row
+ * for reading and one for math, so lessons take turns: the subject she didn't do last (reading first).
+ */
+function todaysPlanIndex(planRows, skillRows, sessionRows) {
+  var newest = lastValidPlanIndex(planRows, skillRows);
+  var other = otherSubjectIndex(planRows, skillRows, newest);
+  if (other < 0) return newest;
+  var done = parseSessions(sessionRows);
+  var lastSubject = done.length ? subjectOf(done[done.length - 1].skillId) : "math";
+  return subjectOf(String(planRows[newest][1]).trim()) === lastSubject ? other : newest;
+}
+
+/** Today's Plan: the Plan row for the next lesson (a typo in a newer row is skipped, S10), joined with the Skills tab for the focus skill's name. */
+function buildPlan(planRows, skillRows, sessionRows) {
+  var at = sessionRows ? todaysPlanIndex(planRows, skillRows, sessionRows) : lastValidPlanIndex(planRows, skillRows);
   if (at < 0) return null;
   var row = planRows[at];
   var focusSkillId = String(row[1]).trim();
@@ -245,7 +277,7 @@ function buildPlan(planRows, skillRows) {
     activities: String(row[3]),
     winsToMention: String(row[4]),
     reviewSkillIds: splitIds(row[6]),
-    source: String(row[5] === undefined ? "" : row[5]).trim().toLowerCase() === "auto" ? "auto" : "guardian",
+    source: isAutoRow(row) ? "auto" : "guardian",
   };
 }
 
@@ -549,8 +581,13 @@ function trackerScoresByWeek(results) {
 /** The date each skill was advanced past: the first plan row that moved on from it (or lists it for review). */
 function advancedOn(plans) {
   var out = {};
-  plans.forEach(function (p, i) {
-    if (i > 0 && plans[i - 1].focus !== p.focus && p.decision === "advance" && !(plans[i - 1].focus in out)) out[plans[i - 1].focus] = p.weekOf;
+  // The row before this one in the same subject: after placement, reading and math rows are mixed together.
+  var before = {};
+  plans.forEach(function (p) {
+    var subject = subjectOf(p.focus);
+    var prev = before[subject];
+    if (prev && prev !== p.focus && p.decision === "advance" && !(prev in out)) out[prev] = p.weekOf;
+    before[subject] = p.focus;
     p.review.forEach(function (id) {
       if (!(id in out)) out[id] = p.weekOf;
     });
@@ -857,11 +894,16 @@ function applyProfileOps(notes, ops, now, opts) {
  * The next Plan row by the progress tracker's rules, or null when nothing changes.
  * Raw tab rows in, plain object out. A guardian row for this week or later is never overridden.
  */
-function nextPlan(results, sessions, plans, skills, today, attemptRows) {
+function nextPlan(results, sessions, plans, skills, today, attemptRows, subject) {
   // A newest row that can't be used waits to be fixed: the warning shows, and auto-plan doesn't write over it (S10).
   var newest = plans[plans.length - 1];
   if (newest && planRowProblem(newest, skills) !== "") return null;
   var planRows = parsePlans(plans);
+  // Reading and math each have their own auto rows after placement: carry on from this lesson's subject.
+  if (subject && planRows.length && planRows[planRows.length - 1].source === "auto") {
+    var sameSubject = planRows.filter(function (p) { return subjectOf(p.focus) === subject; });
+    if (sameSubject.length) planRows = sameSubject;
+  }
   var cur = planRows[planRows.length - 1];
   if (!cur) return null;
   if (cur.source === "guardian" && cur.weekOf >= weekStart(today)) return null;
@@ -890,7 +932,7 @@ function nextPlan(results, sessions, plans, skills, today, attemptRows) {
   });
   var twoStrongDays = days.length >= 2 && days[days.length - 1] >= 90 && days[days.length - 2] >= 90;
 
-  var subject = subjectOf(cur.focus);
+  var focusSubject = subjectOf(cur.focus);
   var next = {
     weekOf: today,
     focusSkillId: cur.focus,
@@ -905,10 +947,10 @@ function nextPlan(results, sessions, plans, skills, today, attemptRows) {
 
   if (last.frustrated >= 2 || last.firstTryPct < 70) {
     next.decision = "step back";
-    next.activities = STEP_BACK_TEXT[subject];
+    next.activities = STEP_BACK_TEXT[focusSubject];
   } else if (twoStrongDays) {
     var order = skills
-      .filter(function (s) { return subjectOf(String(s[0]).trim()) === subject; })
+      .filter(function (s) { return subjectOf(String(s[0]).trim()) === focusSubject; })
       .sort(function (a, b) { return Number(a[2]) - Number(b[2]); });
     var idx = order.map(function (s) { return String(s[0]).trim(); }).indexOf(cur.focus);
     var following = order[idx + 1];
@@ -1037,11 +1079,118 @@ function planWarnings(planRows, skillRows, today) {
   return out;
 }
 
+// ---- placement: the "sound check" Glowy runs on her first visit ----
+
+/** Both skill ladders in teaching order. The agent's question bank (agent/src/glowy_agent/placement.py) uses the same ids; a test compares them. */
+var LADDER = {
+  reading: [
+    ["R-sounds", "Letter sounds"],
+    ["R-cvc", "CVC words"],
+    ["R-blends", "Blends and digraphs"],
+    ["R-silent-e", "Silent e words"],
+    ["R-vowel-teams", "Vowel teams"],
+    ["R-r-vowels", "R-controlled vowels"],
+    ["R-long-words", "Longer words"],
+    ["R-fluency", "Fluent reading"],
+  ],
+  math: [
+    ["M-count-20", "Numbers to 20"],
+    ["M-add-10", "Add and subtract within 10"],
+    ["M-add-20", "Add within 20"],
+    ["M-place-value", "Tens and ones"],
+    ["M-add-100", "Two-digit add and subtract"],
+    ["M-groups", "Equal groups"],
+    ["M-times", "Multiplication facts"],
+    ["M-big-numbers", "Bigger numbers"],
+  ],
+};
+
+function ladderIds(subject) {
+  return LADDER[subject].map(function (s) { return s[0]; });
+}
+
+/** One finished part of the sound check. startSkillId is set on the part that settles where the subject starts. */
+function validateLogPlacement(body) {
+  var err = function (m) { return { ok: false, error: m }; };
+  if (typeof body.sessionId !== "string" || !SESSION_ID.test(body.sessionId)) return err("bad sessionId");
+  var subject = subjectOf(body.skillId);
+  if (subject === null || ladderIds(subject).indexOf(body.skillId) < 0) return err("bad skillId");
+  if (!isInt(body.asked) || body.asked < 1 || body.asked > 20) return err("bad asked");
+  if (!isNonNegInt(body.right) || body.right > body.asked) return err("bad right");
+  if (typeof body.missed !== "string" || body.missed.length > 400) return err("bad missed");
+  var start = body.startSkillId === undefined ? null : body.startSkillId;
+  if (start !== null && ladderIds(subject).indexOf(start) < 0) return err("bad startSkillId");
+  return { ok: true, value: { sessionId: body.sessionId, subject: subject, skillId: body.skillId, right: body.right, asked: body.asked, missed: body.missed, startSkillId: start } };
+}
+
+/** Placement row: date, subject, skill, right, asked, missed, start_skill, sessionId. */
+function buildPlacementRow(v, now) {
+  return [pacificDate(now), v.subject, v.skillId, v.right, v.asked, cellText(v.missed), v.startSkillId || "", v.sessionId];
+}
+
+/** What the Placement tab says so far: for each subject, the skills already checked and where she starts (null until settled). */
+function placementState(rows) {
+  var state = { reading: { checked: [], startSkillId: null }, math: { checked: [], startSkillId: null } };
+  rows.forEach(function (r) {
+    var skillId = String(r[2]).trim();
+    var subject = subjectOf(skillId);
+    if (subject === null || ladderIds(subject).indexOf(skillId) < 0) return;
+    if (state[subject].checked.indexOf(skillId) < 0) state[subject].checked.push(skillId);
+    var start = String(r[6] === undefined ? "" : r[6]).trim();
+    if (ladderIds(subject).indexOf(start) >= 0) state[subject].startSkillId = start;
+  });
+  return state;
+}
+
+/** Skills rows for every ladder skill the tab doesn't have yet. Orders fit the starter rows (R-cvc is 1, M-add-20 is 2). */
+function missingSkillRows(skillRows) {
+  var have = skillRows.map(function (s) { return String(s[0]).trim(); });
+  var out = [];
+  ["reading", "math"].forEach(function (subject) {
+    LADDER[subject].forEach(function (s, order) {
+      if (have.indexOf(s[0]) < 0) out.push([s[0], s[1], order]);
+    });
+  });
+  return out;
+}
+
+/** The first Plan row for a subject, from where the sound check says she starts. Warm-ups use the two skills just below it. */
+function placementPlan(startSkillId, today) {
+  var ids = ladderIds(subjectOf(startSkillId));
+  var at = ids.indexOf(startSkillId);
+  return {
+    weekOf: today,
+    focusSkillId: startSkillId,
+    decision: "repeat",
+    activities: "first lesson on this skill after the sound check, so begin with its first small step",
+    winsToMention: "Finished the sound check.",
+    source: "auto",
+    reviewSkillIds: ids.slice(Math.max(0, at - 2), at).reverse(),
+  };
+}
+
+/** Tells the guardian where a subject starts. Never includes the learner's name. */
+function buildPlacementEmail(subject, startSkillId, placementRows, skillRows) {
+  var name = skillName(skillRows, startSkillId);
+  var lines = placementRows
+    .filter(function (r) { return String(r[1]) === subject; })
+    .map(function (r) {
+      var missed = String(r[5]).replace(/^'/, "");
+      return "- " + skillName(skillRows, String(r[2]).trim()) + ": " + r[3] + " of " + r[4] + (missed ? " (missed " + missed + ")" : "");
+    });
+  return {
+    subject: "Glowy sound check: " + subject + " starts at " + name,
+    body: ["She finished the " + subject + " half of Glowy's sound check. Her " + subject + " lessons will start at: " + name + ".", ""]
+      .concat(lines, ["", "You don't need to do anything. To start somewhere else, add a row to the Plan tab. To run this half again, delete its rows in the Placement tab."])
+      .join("\n"),
+  };
+}
+
 /** The "Start here" tab: a title and three steps, as rows of one column. */
 function startHereRows() {
   return [
     ["Start here"],
-    ["1. Each week, add one row to the Plan tab. Pick the focus skill and the decision from the dropdowns (the newest row is the plan)."],
+    ["1. On her first visit, Glowy runs a short sound check and writes her first plan. To change what she works on, add a row to the Plan tab: pick the focus skill and the decision from the dropdowns. Your row wins."],
     ["2. When Glowy emails you a flag, open the Flags tab, read it, and tick the handled box. Unhandled urgent flags show in red."],
     ["3. On Monday at 7 AM Pacific you get the weekly email about the week that just ended. Its \"Needs you this week\" box at the top says what to do."],
     ["Everything else (Results, Usage, Attempts, Sessions, Metrics) is filled in by Glowy. You can leave it alone."],
@@ -1090,7 +1239,10 @@ function buildDigest(raw, today, opts) {
   var cur = plans[plans.length - 1] || null;
   var next = null;
   if (cur) {
-    next = { name: skillName(raw.skills, cur.focus), decision: cur.decision, activities: cur.activities, why: planReason(cur, sessions), review: cur.review.map(function (id) { return skillName(raw.skills, id); }) };
+    // After placement the other subject takes turns with this one, so the email names both.
+    var otherAt = otherSubjectIndex(raw.plans, raw.skills, lastValidPlanIndex(raw.plans, raw.skills));
+    var otherFocus = otherAt < 0 ? "" : " In turn with " + skillName(raw.skills, String(raw.plans[otherAt][1]).trim()) + ".";
+    next = { name: skillName(raw.skills, cur.focus), decision: cur.decision, activities: cur.activities, why: planReason(cur, sessions) + otherFocus, review: cur.review.map(function (id) { return skillName(raw.skills, id); }) };
   }
   var verbs = { advance: "moved on to", repeat: "kept", "step back": "stepped back on" };
   var changes = plans.filter(function (p) { return inWeek(p.weekOf); }).slice(-3).map(function (p) { return (p.source === "auto" ? "Glowy " : "You ") + verbs[p.decision] + " " + skillName(raw.skills, p.focus) + "."; });
@@ -1213,6 +1365,6 @@ if (typeof module !== "undefined") {
     hasValidSecret, cellText, pacificText, flagDay, isHandled, planWarnings, startHereRows, validateRequest, pacificDate, subjectOf, buildResultRow, buildFlagRow, buildUsageRow, sumUsage, buildPlan, buildFlagEmail,
     weekStart, addDays, buildAttemptRows, sessionStats, buildSessionRow, parseAttempts, parseSessions, parseResults, parsePlans,
     firstTryByWeek, hintsPerItemByWeek, answerTimeByWeek, trackerScoresByWeek, retention, hintEffectiveness, engagementByWeek, stuckAlert, buildMetricsSheet,
-    parseProfileRows, toProfileRows, renderProfile, publicNote, applyProfileOps, nextPlan, buildPlanRow, buildDigest, digestCharts,
+    parseProfileRows, toProfileRows, renderProfile, publicNote, applyProfileOps, nextPlan, buildPlanRow, LADDER, placementState, missingSkillRows, placementPlan, buildDigest, digestCharts,
   };
 }

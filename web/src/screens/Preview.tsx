@@ -5,6 +5,7 @@ import type { AgentMessage } from "@/lesson/messages";
 import { initialLesson, lessonReducer, type LessonAction, type LessonState } from "@/lesson/state";
 import { EndScreen } from "./EndScreen";
 import { LessonScreen } from "./LessonScreen";
+import { SoundCheckStart } from "./SoundCheckStart";
 import { StartScreen } from "./Start";
 
 const SCENES: Record<string, AgentMessage[]> = {
@@ -35,6 +36,11 @@ const SCENES: Record<string, AgentMessage[]> = {
     { type: "face", face: "excited" },
   ],
   "lesson-live": [{ type: "card", card: { kind: "sentence", text: "The big ship has a chip." } }],
+  "lesson-soundcheck": [
+    { type: "card", card: { kind: "sentence", text: "1\u2002ship\n2\u2002chip\n3\u2002chop" } },
+    { type: "caption", text: "Which one says chip? Like a potato chip." },
+    { type: "progress", right: 3, total: 10 },
+  ],
   "lesson-serious": [
     { type: "face", face: "gentle" },
     { type: "outfit", outfit: "stage" },
@@ -79,6 +85,27 @@ export function Preview({ screen }: { screen: string }) {
   if (screen === "start") {
     return <StartScreen busy={false} failure={null} plan={null} onStart={() => {}} />;
   }
+  if (screen.startsWith("soundcheck")) {
+    return (
+      <SoundCheckStart
+        busy={false}
+        failure={screen === "soundcheck-mic" ? "mic_blocked" : null}
+        resuming={screen === "soundcheck-resume"}
+        onStart={() => {}}
+      />
+    );
+  }
+  if (screen === "start-guardian") {
+    return (
+      <StartScreen
+        busy={false}
+        failure={null}
+        plan={{ subject: "reading", skillName: "CVC words" }}
+        onStart={() => {}}
+        onTrySoundCheck={() => {}}
+      />
+    );
+  }
   if (screen === "start-plan-math") {
     return (
       <StartScreen
@@ -115,7 +142,7 @@ export function Preview({ screen }: { screen: string }) {
       />
     );
   }
-  return (
+  const lesson = (
     <LessonScreen
       state={state}
       dispatch={dispatch}
@@ -124,7 +151,10 @@ export function Preview({ screen }: { screen: string }) {
       talking={live?.talking ?? screen === "lesson-math"}
       thinking={live?.thinking ?? screen === "lesson-groups"}
       night={screen === "lesson-math" ? "math" : "reading"}
+      title={screen === "lesson-soundcheck" ? "Sound check" : undefined}
+      cheers={screen !== "lesson-soundcheck"}
       onLeave={() => dispatch({ type: "leave", reason: "done" })}
     />
   );
+  return screen === "lesson-soundcheck" ? <div className="soundcheck-show">{lesson}</div> : lesson;
 }

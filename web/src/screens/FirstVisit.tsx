@@ -11,7 +11,7 @@ export function firstVisitSeen(): boolean {
   }
 }
 
-function rememberFirstVisit(): void {
+export function rememberFirstVisit(): void {
   try {
     window.localStorage.setItem(SEEN_KEY, "1");
   } catch {

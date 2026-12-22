@@ -42,8 +42,9 @@ from glowy_agent.limits import (
     Warn,
     session_limit_s,
 )
-from glowy_agent.prompt import load_prompt
-from glowy_agent.sheet import Plan, SheetClient
+from glowy_agent.placement import PlacementRun
+from glowy_agent.prompt import load_placement_prompt, load_prompt
+from glowy_agent.sheet import Placement, Plan, SheetClient
 from glowy_agent.tools import Attempt, Toolbox
 
 log = logging.getLogger("glowy.tutor")
@@ -74,48 +75,15 @@ SESSION_END_HOOKS.append(after_check.run)  # ticket 6: Haiku transcript check
 SESSION_END_HOOKS.append(profile_update.run)  # ticket 11: after the check, skips flagged
 
 
-class GlowyAgent(Agent):
+class GlowyVoice(Agent):
+    """What Glowy does in every mode: faces, captions, safety flags and noticing moments."""
+
     def __init__(
         self, instructions: str, tools_box: Toolbox, publisher: messages.Publisher
     ) -> None:
         super().__init__(instructions=instructions)
         self._box = tools_box
         self._publisher = publisher
-
-    @function_tool
-    async def log_result(
-        self,
-        context: RunContext[None],
-        skill_id: str,
-        items_right: int,
-        items_total: int,
-        errors: str,
-        strategy: str,
-        mood: str,
-        wcpm: int | None = None,
-    ) -> str:
-        """Save the score of a quick check. mood is easy, ok or frustrated."""
-        return await self._box.log_result(
-            skill_id, items_right, items_total, errors, strategy, mood, wcpm
-        )
-
-    @function_tool
-    async def log_attempt(
-        self,
-        context: RunContext[None],
-        item: str,
-        correct: bool,
-        first_try: bool,
-        hints: int,
-        hint_type: str,
-        strategy: str,
-        skill_id: str = "",
-    ) -> str:
-        """Note one item she answered. hint_type is sound_it_out, chunk, picture, number_line,
-        make_ten, skip_count, count_on, other or none. skill_id only for a review skill."""
-        return await self._box.log_attempt(
-            item, correct, first_try, hints, hint_type, strategy, skill_id
-        )
 
     @function_tool
     async def note_moment(self, context: RunContext[None], kind: str) -> str:
@@ -126,29 +94,6 @@ class GlowyAgent(Agent):
     async def flag_for_alvaro(self, context: RunContext[None], severity: str, summary: str) -> str:
         """Tell Alvaro about a safety worry. severity is urgent or check_in."""
         return await self._box.flag_for_alvaro(severity, summary)
-
-    @function_tool
-    async def show_on_screen(
-        self,
-        context: RunContext[None],
-        kind: str,
-        text: str = "",
-        sounds: list[str] | None = None,
-        lit: int = 0,
-        from_number: int | None = None,
-        to_number: int | None = None,
-        start: int | None = None,
-        hops: list[int] | None = None,
-        question: str = "",
-        groups: int | None = None,
-        each: int | None = None,
-    ) -> str:
-        """Show a screen card. kind is word (text, sounds, lit), sentence (text),
-        numberLine (from_number, to_number, start, hops, question) or groups
-        (groups, each, question)."""
-        return await self._box.show_on_screen(
-            kind, text, sounds, lit, from_number, to_number, start, hops, question, groups, each
-        )
 
     async def llm_node(
         self,
@@ -193,6 +138,102 @@ class GlowyAgent(Agent):
                 await self._publisher.send(messages.caption(sentence))
         if buffer.strip():
             await self._publisher.send(messages.caption(buffer.strip()))
+
+
+class GlowyAgent(GlowyVoice):
+    """Glowy in a lesson."""
+
+    @function_tool
+    async def log_result(
+        self,
+        context: RunContext[None],
+        skill_id: str,
+        items_right: int,
+        items_total: int,
+        errors: str,
+        strategy: str,
+        mood: str,
+        wcpm: int | None = None,
+    ) -> str:
+        """Save the score of a quick check. mood is easy, ok or frustrated."""
+        return await self._box.log_result(
+            skill_id, items_right, items_total, errors, strategy, mood, wcpm
+        )
+
+    @function_tool
+    async def log_attempt(
+        self,
+        context: RunContext[None],
+        item: str,
+        correct: bool,
+        first_try: bool,
+        hints: int,
+        hint_type: str,
+        strategy: str,
+        skill_id: str = "",
+    ) -> str:
+        """Note one item she answered. hint_type is sound_it_out, chunk, picture, number_line,
+        make_ten, skip_count, count_on, other or none. skill_id only for a review skill."""
+        return await self._box.log_attempt(
+            item, correct, first_try, hints, hint_type, strategy, skill_id
+        )
+
+    @function_tool
+    async def show_on_screen(
+        self,
+        context: RunContext[None],
+        kind: str,
+        text: str = "",
+        sounds: list[str] | None = None,
+        lit: int = 0,
+        from_number: int | None = None,
+        to_number: int | None = None,
+        start: int | None = None,
+        hops: list[int] | None = None,
+        question: str = "",
+        groups: int | None = None,
+        each: int | None = None,
+    ) -> str:
+        """Show a screen card. kind is word (text, sounds, lit), sentence (text),
+        numberLine (from_number, to_number, start, hops, question) or groups
+        (groups, each, question)."""
+        return await self._box.show_on_screen(
+            kind, text, sounds, lit, from_number, to_number, start, hops, question, groups, each
+        )
+
+
+class PlacementAgent(GlowyVoice):
+    """Glowy running the sound check. The questions and scoring live in placement.py."""
+
+    def __init__(
+        self,
+        instructions: str,
+        tools_box: Toolbox,
+        publisher: messages.Publisher,
+        run: PlacementRun,
+    ) -> None:
+        super().__init__(instructions, tools_box, publisher)
+        self._run = run
+
+    @function_tool
+    async def show_question(self, context: RunContext[None]) -> str:
+        """Put the current question on her screen and get the words to ask it."""
+        return await self._run.show_question()
+
+    @function_tool
+    async def save_answer(
+        self, context: RunContext[None], question_number: int, answer: int | None = None
+    ) -> str | None:
+        """Save the number she answered, and get the next question. Leave answer out if she
+        doesn't know or wants to skip."""
+        reply = await self._run.save_answer(question_number, answer)
+        # After the last answer, returning nothing keeps him quiet: the session's goodbye is next.
+        return None if self._run.done else reply
+
+    @function_tool
+    async def stop_sound_check(self, context: RunContext[None]) -> None:
+        """She wants to stop now. It carries on from here on her next visit."""
+        self._run.on_over()  # and return nothing: the goodbye is next
 
 
 class _Voice(Protocol):
@@ -252,6 +293,10 @@ def best_win(box: Toolbox) -> str:
     return f"You got {best.right} of {best.total} on {what}."
 
 
+def session_win(box: Toolbox, placement: PlacementRun | None) -> str:
+    return best_win(box) if placement is None else placement.win()
+
+
 def parse_metadata(raw: str) -> tuple[str, str, str]:
     """(sessionId, subject, outfit) from participant metadata. Never keeps an email."""
     try:
@@ -267,6 +312,30 @@ def parse_metadata(raw: str) -> tuple[str, str, str]:
         subject if subject in ("reading", "math") else "reading",
         outfit if outfit in messages.OUTFITS else "stage",
     )
+
+
+def parse_mode(raw: str) -> str:
+    """`mode` from participant metadata: lesson, sound_check, or sound_check_trial (the guardian
+    trying it out, with nothing saved)."""
+    try:
+        data = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        return "lesson"
+    mode = data.get("mode") if isinstance(data, dict) else None
+    return mode if mode in ("sound_check", "sound_check_trial") else "lesson"
+
+
+async def open_placement(
+    mode: str, sheet: SheetClient, publisher: messages.Publisher, session_id: str
+) -> PlacementRun | None:
+    """The sound check for this session, or None for a normal lesson."""
+    if mode == "sound_check_trial":
+        return PlacementRun(Placement(), publisher, session_id, sheet=None)
+    if mode != "sound_check":
+        return None
+    # If the Sheet can't be read, start from the top: it ignores parts it already has.
+    run = PlacementRun(await sheet.get_placement() or Placement(), publisher, session_id, sheet)
+    return None if run.done else run
 
 
 def make_ears() -> deepgram.STTv2:
@@ -289,8 +358,11 @@ async def entrypoint(ctx: JobContext) -> None:
 
     publisher = messages.RoomPublisher(ctx.room.local_participant)
     sheet = SheetClient(os.environ["SHEET_URL"], os.environ["SHEET_SECRET"])
-    plan, usage, profile = await asyncio.gather(
-        sheet.get_plan(), sheet.get_usage(), sheet.get_profile()
+    plan, usage, profile, placement = await asyncio.gather(
+        sheet.get_plan(),
+        sheet.get_usage(),
+        sheet.get_profile(),
+        open_placement(parse_mode(participant.metadata), sheet, publisher, session_id),
     )
 
     if usage is None:
@@ -384,23 +456,30 @@ async def entrypoint(ctx: JobContext) -> None:
 
     ctx.room.on("data_received", _on_data)
 
-    agent = GlowyAgent(load_prompt(plan, profile, subject=subject), box, publisher)
+    agent: GlowyVoice
+    if placement is not None:
+        placement.on_over = lambda: finish("done")
+        agent = PlacementAgent(load_placement_prompt(), box, publisher, placement)
+        greeting, goodbye = placement.greeting(), placement.goodbye
+    else:
+        agent = GlowyAgent(load_prompt(plan, profile, subject=subject), box, publisher)
+        greeting = "Greet her warmly and say today's plan in one sentence."
+
+        def goodbye() -> str:
+            return "Say a short, kind goodbye with one thing she did well."
+
     try:
         await session.start(agent=agent, room=ctx.room)
         await publisher.send(messages.outfit(outfit))  # type: ignore[arg-type]
-        session.generate_reply(
-            instructions="Greet her warmly and say today's plan in one sentence."
-        )
+        session.generate_reply(instructions=greeting)
         await _run_until_done(session, monitor, publisher, done, finish)
         if user_ended[0]:
             # She tapped End: show her win at once, with no spoken goodbye to an empty room.
             session.interrupt()
-            await publisher.send(messages.end(reason_box[0], best_win(box)))
+            await publisher.send(messages.end(reason_box[0], session_win(box, placement)))
         elif reason_box[0] != "silence" and not broken[0]:
             try:
-                await session.generate_reply(
-                    instructions="Say a short, kind goodbye with one thing she did well."
-                )
+                await session.generate_reply(instructions=goodbye())
             except Exception as exc:
                 log.warning("goodbye failed: %s", type(exc).__name__)
     finally:
@@ -416,6 +495,7 @@ async def entrypoint(ctx: JobContext) -> None:
             sheet,
             plan,
             end_sent=user_ended[0] or broken[0],  # no "That's a wrap!" for a broken show
+            placement=placement,
         )
     await session.aclose()
     ctx.shutdown()
@@ -458,6 +538,7 @@ async def _wrap_up(
     sheet: SheetClient,
     plan: Plan | None = None,
     end_sent: bool = False,
+    placement: PlacementRun | None = None,
 ) -> None:
     transcript = [
         (str(item.role), item.text_content or "")
@@ -466,7 +547,7 @@ async def _wrap_up(
     ]
     minutes = monitor.minutes_used()
     if not end_sent:
-        await publisher.send(messages.end(reason, best_win(box)))
+        await publisher.send(messages.end(reason, session_win(box, placement)))
     if not await sheet.log_usage(session_id, minutes, estimate_cost_cents(minutes)):
         log.error("session %s: usage row not saved (%d min)", session_id, minutes)
     await box.resend_unsent_flags()
@@ -479,7 +560,10 @@ async def _wrap_up(
         engagement=box.engagement.counts(),
         flagged=box.flagged,
     )
-    await save_session(sheet, summary, session_skill_id(box, plan))
+    if placement is None:
+        await save_session(sheet, summary, session_skill_id(box, plan))
+    else:  # not a lesson: a Sessions row would count toward the plan's rules
+        await placement.finish_saving()
     for hook in SESSION_END_HOOKS:
         try:
             await hook(summary)

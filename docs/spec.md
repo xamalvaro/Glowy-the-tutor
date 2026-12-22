@@ -13,7 +13,7 @@ Agreed with Alvaro on 2026-12-20. Words follow `GLOSSARY.md`. Design source: the
 8. At the end: a Usage row, a short "great job" screen with one specific win, and the after-session check on the transcript. The transcript is then discarded.
 
 ## Out of scope (for now)
-Writing the weekly Plan automatically, editing Glowy in the app, running the placement check, offline use, any other learner, push or SMS alerts.
+Writing the weekly Plan automatically, editing Glowy in the app, offline use, any other learner, push or SMS alerts.
 
 ## Module shape
 ```

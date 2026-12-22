@@ -247,7 +247,7 @@ export function LessonScreen({
       {!state.serious && (
         <div className="crowdbox">
           <Crowd lit={lit} total={size} label={`${lit} of ${size} fans holding a lit lightstick`} />
-          <div className="sticks">{sticksLine(lit, size)}</div>
+          <div className="sticks">{sticksLine(lit, size, cheers)}</div>
         </div>
       )}
 

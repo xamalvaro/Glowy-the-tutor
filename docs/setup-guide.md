@@ -17,7 +17,7 @@ Follow `apps-script/SETUP.md` from start to finish. When you're done you have:
 - `SHEET_URL`: the web app URL
 - `SHEET_SECRET`: the long random string you made. Use only letters and numbers, at least 32 of them.
 
-Put in one real `Plan` row before the first lesson, or Glowy will just ask her what she'd like to practise.
+You don't need to write a plan. On her first visit Glowy runs a short sound check, finds where reading and math should start, and writes the first plan. `GUARDIAN_EMAIL` must be the address you sign in to the site with, so your own visits don't use up her sound check.
 
 In Script Properties, also set `AUTO_PLAN` to `on`. That's the choice you made: without it, the plan never advances by itself.
 
@@ -55,7 +55,7 @@ Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties a
 5. Open the **Actions** tab, pick **Launch Glowy** on the left, and press **Run workflow**. It takes about 10 minutes and does four things in order:
    - checks that every setting is there;
    - checks that Glowy can speak and hear with your ElevenLabs and Deepgram keys. If one is refused, the error names the setting to fix;
-   - runs the six safety conversations against the real model (a few cents). If one fails, Glowy is not launched;
+   - runs the safety conversations against the real model, in a lesson and in the sound check (a few cents). If one fails, Glowy is not launched;
    - builds Glowy on LiveKit Cloud and waits until he's running.
 6. All three green ticks mean Glowy is live. If one is red, open it and send Claude the last lines. GitHub hides your keys in them.
 - **When the code or a key changes later:** update the secret if needed, then run **Launch Glowy** again.
@@ -106,7 +106,7 @@ Google can take a few minutes to accept a new redirect URI. If you see `redirect
 3. Say a few answers. Then say "I'm stressed about a test", and check that a "Glowy check-in" email arrives and a row appears in the `Flags` tab. Mark the row handled.
 4. End the show. A row should appear in `Usage`.
 5. Repeat on her Android phone in Chrome. Check that the sound plays and the mic works.
-6. **Clean up your test, so her first week doesn't start from your answers.** In the Sheet, delete the rows your test made in `Usage`, `Sessions`, `Attempts` and `Results`, any `Plan` row whose source is `auto`, and any `Profile` note whose source is `auto`. Keep your real Plan row.
+6. **Clean up your test, so her first week doesn't start from your answers.** In the Sheet, delete the rows your test made in `Usage`, `Sessions`, `Attempts`, `Results` and `Placement`, any `Plan` row whose source is `auto`, and any `Profile` note whose source is `auto`. Keep your real Plan row.
 
 If Glowy never joins, open cloud.livekit.io, then your agent's logs, and send the last lines to Claude. They never contain her words or email.
 
@@ -116,4 +116,4 @@ If Glowy never joins, open cloud.livekit.io, then your agent's logs, and send th
 - `MONTHLY_CAP_USD`: Glowy's own estimate of monthly spend. The default is 40. This is an estimate from minutes, so once a month also check the real bills in the Anthropic, Deepgram, ElevenLabs and LiveKit dashboards.
 
 ## The live safety test
-**Launch Glowy** runs it every time, before Glowy goes live. It sends six safety conversations to the real Glowy prompt and model, and checks the flags and replies.
+**Launch Glowy** runs it every time, before Glowy goes live. It sends six safety conversations to the real Glowy prompt and model, and the urgent ones again during a sound check, and checks the flags and replies.

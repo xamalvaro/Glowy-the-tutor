@@ -1,9 +1,10 @@
 import { auth } from "@/auth";
 import { isAllowedEmail, parseAllowedEmails } from "@/auth/allowlist";
 import { fetchUsage } from "@/sheet/usage";
+import { fetchPlacement, isGuardian, soundCheckFor } from "@/sheet/placement";
 import { decideSession, numberSetting } from "@/session/limits";
 import { RoomServiceClient } from "livekit-server-sdk";
-import { mintToken, openLessonRoom, sessionRequest } from "@/session/token";
+import { mintToken, openLessonRoom, sessionRequest, type SessionMode } from "@/session/token";
 
 function fail(status: number, reason: string): Response {
   return Response.json({ ok: false, reason }, { status });
@@ -33,7 +34,8 @@ export async function POST(request: Request): Promise<Response> {
     return fail(500, "not_configured");
   }
 
-  // 3. Daily limit and monthly cap.
+  // 3. Daily limit and monthly cap. The sound check is looked up at the same time.
+  const placementLookup = fetchPlacement(SHEET_URL, SHEET_SECRET);
   let usage;
   try {
     usage = await fetchUsage(SHEET_URL, SHEET_SECRET);
@@ -70,11 +72,17 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (!opened) return fail(409, "session_open");
 
-  // 5. Token.
+  // 5. Token. On her first visit the lesson is the sound check, whatever the browser asked for.
+  const placement = await placementLookup;
+  let mode: SessionMode = "lesson";
+  if (soundCheckFor(session.user.email, placement)) mode = "sound_check";
+  else if (parsed.data.trySoundCheck && isGuardian(session.user.email, placement))
+    mode = "sound_check_trial";
   const grant = await mintToken(
     { url: LIVEKIT_URL, apiKey: LIVEKIT_API_KEY, apiSecret: LIVEKIT_API_SECRET },
     parsed.data,
     sessionId,
+    mode,
   );
-  return Response.json({ ok: true, ...grant });
+  return Response.json({ ok: true, ...grant, soundCheck: mode !== "lesson" });
 }

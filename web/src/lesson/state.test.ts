@@ -66,6 +66,7 @@ describe("status bar words", () => {
   });
   it("does not show 0 of 8 before the first lightstick", () => {
     expect(sticksLine(0, 8)).toBe("Get one right to light a Glowstick");
+    expect(sticksLine(0, 10, false)).not.toContain("right");
     expect(sticksLine(3, 8)).toBe("3 of 8 Glowsticks lit");
   });
 });

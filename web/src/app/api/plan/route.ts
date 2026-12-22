@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { isAllowedEmail, parseAllowedEmails } from "@/auth/allowlist";
 import { fetchPlan } from "@/sheet/plan";
+import { fetchPlacement, isGuardian, soundCheckFor } from "@/sheet/placement";
 import { fetchUsage } from "@/sheet/usage";
 import { numberSetting } from "@/session/limits";
 import { minutesLeftToday, SHOW_MINUTES } from "./minutes";
@@ -24,17 +25,23 @@ export async function GET(): Promise<Response> {
     return fail(500, "not_configured");
   }
 
-  try {
-    const plan = await fetchPlan(SHEET_URL, SHEET_SECRET);
+  const [plan, placement, minutesLeft] = await Promise.all([
+    fetchPlan(SHEET_URL, SHEET_SECRET).catch((error: unknown) => {
+      console.error("plan route: plan failed", error instanceof Error ? error.message : "unknown");
+      return null;
+    }),
+    fetchPlacement(SHEET_URL, SHEET_SECRET),
     // Real minutes for the start chip. If the Usage tab can't be read, promise a normal show.
-    const minutesLeft = await fetchUsage(SHEET_URL, SHEET_SECRET).then(
+    fetchUsage(SHEET_URL, SHEET_SECRET).then(
       (usage) =>
         minutesLeftToday(numberSetting(process.env.DAILY_LIMIT_MIN, 60), usage.todayMinutes),
       () => SHOW_MINUTES,
-    );
-    return Response.json({ ok: true, ...plan, minutesLeft });
-  } catch (error) {
-    console.error("plan route: plan failed", error instanceof Error ? error.message : "unknown");
-    return fail(502, "plan_unavailable");
-  }
+    ),
+  ]);
+  // On her first visit there may be no Plan row yet: the sound check writes it.
+  const soundCheck = soundCheckFor(session.user.email, placement);
+  if (soundCheck) return Response.json({ ok: true, soundCheck, minutesLeft });
+  const guardian = isGuardian(session.user.email, placement);
+  if (!plan && !guardian) return fail(502, "plan_unavailable");
+  return Response.json({ ok: true, ...plan, minutesLeft, ...(guardian ? { guardian } : {}) });
 }

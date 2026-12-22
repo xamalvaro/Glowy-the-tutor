@@ -1,8 +1,8 @@
 // Wires lib.js to the web app (SpreadsheetApp, MailApp). Logic lives in lib.js.
 // In Apps Script all files share one global scope, so lib.js functions are called directly.
 
-var TABS = { results: "Results", plan: "Plan", flags: "Flags", skills: "Skills", usage: "Usage", attempts: "Attempts", sessions: "Sessions", profile: "Profile", metrics: "Metrics" };
-var WIDTH = { attempts: 10, sessions: 14, profile: 7, plan: 7 };
+var TABS = { results: "Results", plan: "Plan", flags: "Flags", skills: "Skills", usage: "Usage", attempts: "Attempts", sessions: "Sessions", profile: "Profile", metrics: "Metrics", placement: "Placement" };
+var WIDTH = { attempts: 10, sessions: 14, profile: 7, plan: 7, skills: 3 };
 
 function doPost(e) {
   var props = PropertiesService.getScriptProperties();
@@ -31,7 +31,7 @@ function doPost(e) {
 function handle(action, v, props, now) {
   switch (action) {
     case "getPlan": {
-      var plan = buildPlan(dataRows(TABS.plan), dataRows(TABS.skills));
+      var plan = buildPlan(dataRows(TABS.plan), dataRows(TABS.skills), rowsIfTab(TABS.sessions));
       return plan ? { ok: true, plan: plan } : { ok: false, error: "no plan" };
     }
     case "logResult": {
@@ -76,6 +76,13 @@ function handle(action, v, props, now) {
       return logSession(v, props, now);
     case "getProfile":
       return getProfile();
+    case "getPlacement": {
+      // guardianEmail lets the website tell his visits from hers. It never reaches the browser.
+      var state = placementState(rowsIfTab(TABS.placement));
+      return { ok: true, reading: state.reading, math: state.math, guardianEmail: props.getProperty("GUARDIAN_EMAIL") || "" };
+    }
+    case "logPlacement":
+      return logPlacement(v, props, now);
     case "updateProfile":
       return updateProfile(v, now, props);
   }
@@ -116,7 +123,7 @@ function logSession(v, props, now) {
     writeMetrics(buildMetricsSheet(readAll(), today));
     if (String(props.getProperty("AUTO_PLAN")).toLowerCase() === "on") {
       var all = readAll();
-      var next = nextPlan(all.results, all.sessions, all.plans, all.skills, today, all.attempts);
+      var next = nextPlan(all.results, all.sessions, all.plans, all.skills, today, all.attempts, subjectOf(v.skillId));
       if (next) {
         appendRows(TABS.plan, [buildPlanRow(next)], WIDTH.plan);
         plan = buildPlan(dataRows(TABS.plan), all.skills);
@@ -126,6 +133,43 @@ function logSession(v, props, now) {
     console.error("metrics or auto plan failed after logSession");
   }
   return { ok: true, row: row, attemptsSaved: v.attempts.length, attemptsSkipped: v.attemptsSkipped, plan: plan };
+}
+
+/** Rows of a tab, or none when the tab isn't there (a Sheet made before the sound check has no Placement tab yet). */
+function rowsIfTab(name) {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name) ? dataRows(name) : [];
+}
+
+function ensurePlacementTab(book) {
+  if (book.getSheetByName(TABS.placement)) return;
+  var sheet = book.insertSheet(TABS.placement);
+  sheet.getRange(1, 1, 1, HEADERS.placement.length).setValues([HEADERS.placement]);
+  sheet.setFrozenRows(1);
+}
+
+/** Saves one finished part of the sound check. The part that settles a subject also fills in the Skills tab, writes the Plan row and emails the guardian. */
+function logPlacement(v, props, now) {
+  requireTabs([TABS.plan, TABS.skills]);
+  ensurePlacementTab(SpreadsheetApp.getActiveSpreadsheet());
+  // A retry, or a part that was already settled, must not add a second row or a second plan.
+  var before = placementState(dataRows(TABS.placement))[v.subject];
+  if (before.startSkillId !== null || before.checked.indexOf(v.skillId) >= 0) return { ok: true, duplicate: true };
+  if (v.startSkillId) {
+    // The plan goes first: if it fails, the part is not saved and the agent's retry does it all again.
+    appendRows(TABS.skills, missingSkillRows(dataRows(TABS.skills)), WIDTH.skills);
+    appendRows(TABS.plan, [buildPlanRow(placementPlan(v.startSkillId, pacificDate(now)))], WIDTH.plan);
+  }
+  var row = append(TABS.placement, buildPlacementRow(v, now));
+  if (v.startSkillId) {
+    try {
+      var to = props.getProperty("GUARDIAN_EMAIL");
+      var email = buildPlacementEmail(v.subject, v.startSkillId, dataRows(TABS.placement), dataRows(TABS.skills));
+      if (to) MailApp.sendEmail(to, email.subject, email.body);
+    } catch (err) {
+      console.error("sound check email failed");
+    }
+  }
+  return { ok: true, row: row };
 }
 
 function readProfile() {
@@ -270,11 +314,12 @@ var HEADERS = {
   sessions: ["date", "sessionId", "skillId", "minutes", "endedReason", "attempts", "firstTryPct", "hintsPerItem", "medianLatencySec", "learnerTalkPct", "offTopic", "frustrated", "tired", "breakthroughs"],
   profile: ["id", "section", "text", "strength", "locked", "updatedAt", "source"],
   metrics: [],
+  placement: ["date", "subject", "skill", "right", "asked", "missed", "start_skill", "sessionId"],
 };
 var STARTER_SKILLS = [["R-cvc", "CVC words", 1], ["M-add-20", "Add within 20", 2]];
 
 /**
- * In a brand-new spreadsheet (none of Glowy's tabs yet), makes all nine tabs with their headers and two starter skills.
+ * In a brand-new spreadsheet (none of Glowy's tabs yet), makes all ten tabs with their headers and two starter skills.
  * If some tabs exist it does nothing, so a renamed tab still fails clearly instead of being replaced by an empty one.
  */
 function makeTabsIfNew(book) {
@@ -300,6 +345,7 @@ function makeTabsIfNew(book) {
 function setUpSheet() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
   makeTabsIfNew(book);
+  if (book.getSheetByName(TABS.plan)) ensurePlacementTab(book);
   var tab = function (name) {
     var sheet = book.getSheetByName(name);
     if (!sheet) throw new Error("missing tab " + name);
@@ -338,6 +384,8 @@ function setUpSheet() {
     [TABS.attempts, 1, 1],
     [TABS.attempts, 4, 1],
     [TABS.sessions, 1, 1],
+    [TABS.placement, 1, 1],
+    [TABS.placement, 6, 1],
   ].forEach(function (spec) {
     var sheet = tab(spec[0]);
     sheet.getRange(1, spec[1], sheet.getMaxRows(), spec[2]).setNumberFormat("@");
