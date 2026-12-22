@@ -57,6 +57,22 @@ Card limits (both sides refuse anything bigger, and the agent checks before it t
 ## Browser to agent (topic `glowy`, JSON)
 `{type: "repeat"}` (Say it again; the agent ignores a repeat within 3 s of the last) · `{type: "pause", on: boolean}` · `{type: "end"}`
 
+## Sound check (placement)
+Glowy runs it by voice on the learner's first visit. Why it works this way: `docs/adr/0007-sound-check.md`.
+
+| action | Request fields | Reply fields |
+|---|---|---|
+| `getPlacement` | none | `reading` and `math`, each `{checked: skillId[], startSkillId: string or null}`; `guardianEmail` (web server only, never sent to the browser) |
+| `logPlacement` | `sessionId`, `skillId` (on the ladder), `right`, `asked` (1 to 20), `missed` (text, at most 400, may be empty), `startSkillId?` (on the part that settles the subject) | `row` (`duplicate: true` when that part, or the whole subject, is already saved) |
+
+- Placement tab: date | subject | skill | right | asked | missed | start_skill | sessionId. Made on first use. Deleting a subject's rows makes Glowy check it again.
+- The part with `startSkillId` also adds any missing ladder skills to Skills, adds an `auto` Plan row, and emails `GUARDIAN_EMAIL`.
+- `getPlan` after that: the newest `auto` rows for reading and math take turns (the subject not in the last Sessions row; reading first). A guardian row ends the turns and wins, as before.
+- `POST /api/session` takes an optional `trySoundCheck: true` (guardian only, ignored otherwise) and replies with `soundCheck: boolean`. The server picks the mode and adds `"mode": "sound_check"` or `"sound_check_trial"` to the participant metadata; a lesson has no `mode`.
+- `GET /api/plan` replies `{ok, soundCheck: "new" or "resume", minutesLeft}` while the learner's sound check isn't finished, and adds `guardian: true` for the guardian. The guardian is whoever signs in with the `GUARDIAN_EMAIL` address.
+- A Sheet that doesn't know `getPlacement` yet means normal lessons.
+- During a sound check, `progress` counts questions answered, not right answers. No Sessions, Attempts or Results rows are written; Usage and flags are.
+
 ## Wave 5: learner profile and metrics (tickets 9 to 11)
 All lengths are characters; anything longer or out of range is refused (`{ok:false,error:"bad <field>"}`).
 

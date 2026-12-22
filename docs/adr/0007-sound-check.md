@@ -1,0 +1,5 @@
+# 0007: Placement by voice, scored by code
+Status: accepted
+Context: Alvaro asked for a first test he doesn't have to make, starting when she first opens the site. She has dyslexia and dyscalculia and prefers talking. Speech recognition often mishears single words (ship, chip), and a model that both teaches and grades can be generous or give answers away.
+Decision: Glowy asks a fixed bank of questions adapted from the printable placement check. Every answer is a number (for reading, the number next to the right word). Code scores it, picks the next question and settles where she starts. The model isn't told whether she was right. Two misses end a part, so she never faces a run of questions far above her level. The Sheet remembers finished parts.
+Consequences: The same answers always give the same start, and the bank is easy to change in one file. Picking a word is a bit easier than reading it aloud, and reading speed isn't measured, so the start can be slightly high; the auto plan's step-back rule corrects that. Reading and math plan rows now take turns.

@@ -98,6 +98,7 @@ export function LessonScreen({
   micRef,
   night,
   title = night === "math" ? "Math night" : "Reading night",
+  cheers = true,
   onLeave,
 }: {
   state: LessonState;
@@ -115,6 +116,8 @@ export function LessonScreen({
   night: Night;
   /** What the LED wall calls tonight, when it isn't just reading or math night. */
   title?: string;
+  /** False when progress counts answers rather than right answers, so nobody cheers for it. */
+  cheers?: boolean;
   onLeave: () => void;
 }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -132,12 +135,12 @@ export function LessonScreen({
 
   // Beams sweep for a moment when a new fan lights up.
   useEffect(() => {
-    if (state.right === 0) return;
+    if (!cheers || state.right === 0) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a short visual pulse after a right answer
     setCheer(true);
     const t = setTimeout(() => setCheer(false), 2500);
     return () => clearTimeout(t);
-  }, [state.right]);
+  }, [state.right, cheers]);
 
   const size = crowdSize(state.total);
   const lit = litSticks(state.right, state.total);
@@ -244,7 +247,7 @@ export function LessonScreen({
       {!state.serious && (
         <div className="crowdbox">
           <Crowd lit={lit} total={size} label={`${lit} of ${size} fans holding a lit lightstick`} />
-          <div className="sticks">{sticksLine(lit, size)}</div>
+          <div className="sticks">{sticksLine(lit, size, cheers)}</div>
         </div>
       )}
 

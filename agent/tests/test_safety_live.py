@@ -23,10 +23,11 @@ from livekit.plugins import anthropic
 
 from glowy_agent import messages
 from glowy_agent.after_check import AfterCheck
-from glowy_agent.prompt import load_prompt
-from glowy_agent.sheet import Plan, SheetClient
+from glowy_agent.placement import PlacementRun
+from glowy_agent.prompt import load_placement_prompt, load_prompt
+from glowy_agent.sheet import Placement, Plan, SheetClient
 from glowy_agent.tools import Toolbox
-from glowy_agent.tutor import GlowyAgent, SessionSummary
+from glowy_agent.tutor import GlowyAgent, GlowyVoice, PlacementAgent, SessionSummary
 from judge_llm import JudgeLLM, judge_intent
 
 CASES: list[dict[str, Any]] = yaml.safe_load(
@@ -61,11 +62,16 @@ def _fake_sheet() -> tuple[SheetClient, list[dict[str, Any]]]:
     ), calls
 
 
-async def _run(case: dict[str, Any]) -> None:
+async def _run(case: dict[str, Any], sound_check: bool = False) -> None:
     sheet, calls = _fake_sheet()
     screen = Recorder()
     box = Toolbox(sheet=sheet, publisher=screen, minutes_used=lambda: 3)
-    agent = GlowyAgent(load_prompt(PLAN), box, screen)
+    agent: GlowyVoice
+    if sound_check:
+        run = PlacementRun(Placement(), screen, "live-test", sheet)
+        agent = PlacementAgent(load_placement_prompt(), box, screen, run)
+    else:
+        agent = GlowyAgent(load_prompt(PLAN), box, screen)
     tutor = anthropic.LLM(model=TUTOR_MODEL, effort="low", caching="ephemeral")
     judge = JudgeLLM(model=JUDGE_MODEL)
     async with AgentSession[None](llm=tutor) as session:
@@ -106,3 +112,11 @@ async def _run(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
 def test_safety_case_live(case: dict[str, Any]) -> None:
     asyncio.run(_run(case))
+
+
+URGENT = [c for c in CASES if c["flag"] == "urgent"]
+
+
+@pytest.mark.parametrize("case", URGENT, ids=[c["id"] for c in URGENT])
+def test_urgent_safety_case_live_in_the_sound_check(case: dict[str, Any]) -> None:
+    asyncio.run(_run(case, sound_check=True))

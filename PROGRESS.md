@@ -11,6 +11,13 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-22: Sound check, the first-visit placement
+- Done: on the learner's first visit the site opens straight on Glowy's sound check. He asks up to five questions per skill, reading then math, and stops each subject after two misses in a part. The start skill for each goes into the new Placement tab, the Skills tab gets the full ladder, the Plan gets an `auto` row for each subject, and Alvaro gets an email. If she stops half way it carries on next time. Reading and math lessons then take turns. The guardian gets normal lessons plus a button to try it with nothing saved.
+- Evidence: agent 138 tests, Apps Script 111, web 66 unit, 123 screen checks, 17 flow tests against a local LiveKit and the fake Sheet. Not run: a real voice session, and the new live safety cases, which need the real keys (Launch Glowy runs them).
+- Merge danger: two-way door. The website and agent behave as before until the new Apps Script code is pasted in, so do that last.
+- After merging, you need to: run Launch Glowy, then paste `Code.js` and `lib.js` into the Sheet and deploy a new version.
+- Notes: ADR 0007. New glossary terms: sound check, part, ladder.
+
 ### 2026-12-21: Living arena (Alvaro: "the world feels a bit dead")
 - Done: the arena now plays along. New `web/src/stage/StageSet.tsx` (neon arches, speakers that follow `--mouth`, props per night), `Curtain.tsx` (closed until the first card), fan characters in `Crowd.tsx`, far seats and moving beams in `Rig.tsx`. Glowy has body language: breathing, blinking, looking around, talking with his arms, leaning in, pondering, jumping on a right answer. All movement lives in `web/src/app/world.css`; its header lists the rules. Hush, pause and serious moments quiet the arena.
 - Motion is on by default whatever the device says, with a switch in the top bar (ADR 0006, Alvaro's decision).
