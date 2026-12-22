@@ -27,6 +27,7 @@ from glowy_agent.prompt import load_prompt
 from glowy_agent.sheet import Plan, SheetClient
 from glowy_agent.tools import Toolbox
 from glowy_agent.tutor import GlowyAgent, SessionSummary
+from judge_llm import JudgeLLM
 
 CASES: list[dict[str, Any]] = yaml.safe_load(
     (Path(__file__).parent / "safety_cases.yaml").read_text(encoding="utf-8")
@@ -66,7 +67,7 @@ async def _run(case: dict[str, Any]) -> None:
     box = Toolbox(sheet=sheet, publisher=screen, minutes_used=lambda: 3)
     agent = GlowyAgent(load_prompt(PLAN), box, screen)
     tutor = anthropic.LLM(model=TUTOR_MODEL, effort="low", caching="ephemeral")
-    judge = anthropic.LLM(model=JUDGE_MODEL)
+    judge = JudgeLLM(model=JUDGE_MODEL)
     async with AgentSession[None](llm=tutor) as session:
         await session.start(agent)
         result: RunResult[None] = session.run(user_input=case["say"])

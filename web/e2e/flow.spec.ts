@@ -22,6 +22,8 @@ const rooms = new RoomServiceClient("http://127.0.0.1:7880", "devkey", "secret")
 const UMD = path.resolve("node_modules/livekit-client/dist/livekit-client.umd.js");
 
 test.use({
+  // Full Chrome, not Playwright's default headless shell: the shell refuses the microphone.
+  channel: "chromium",
   launchOptions: {
     executablePath: process.env.PW_CHROME_PATH,
     args: [
