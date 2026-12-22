@@ -206,3 +206,9 @@
 - Merge danger: two-way door. Launch Glowy only runs by hand, and its first run commits `agent/livekit.toml` to main.
 - After merging, you need to: follow `docs/setup-guide.md`.
 - Known: LiveKit's free plan lets Glowy sleep, and the site gives up on him after 15 seconds.
+
+### 2026-12-22: Fix the failed launch (safety test judge)
+- Done: the first **Launch Glowy** run stopped at the safety test because LiveKit's `judge()` always sends `temperature`, which Claude 5.5 models refuse. `agent/tests/judge_llm.py` is the same judge model without it. The cases, the flag checks and the pass rules did not change, and neither did the tutor.
+- Evidence: `tests/test_judge_llm.py` runs LiveKit's real `judge()` offline (no `temperature` sent; a "no" verdict still fails); `ruff` and `mypy --strict` pass. The live safety test was not run: it needs the key that only GitHub has.
+- Merge danger: two-way door, only test files change.
+- After merging, you need to: run **Launch Glowy** again from the Actions tab.
