@@ -58,6 +58,10 @@ def frames(*parts: Audio) -> list[rtc.AudioFrame]:
         ([hiss(0.6), room(0.4), hum(0.5), room(0.4), hiss(0.06)], None),  # s, u, t
         ([room(1.0)], []),
         ([hiss(0.01)], []),  # a click
+        (
+            [hiss(0.08, loud=0.2), hiss(0.3, loud=0.004)],
+            ["short airy"],
+        ),  # background let in after a "t"
     ],
 )
 def test_each_kind_of_sound_is_told_apart(sounds: list[Audio], kinds: list[str] | None) -> None:

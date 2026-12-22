@@ -22,6 +22,9 @@ NOTE_START: Final = "(She made a sound, not a word:"
 STEP_S: Final = 0.01
 WINDOW_S: Final = 0.03
 LOUDER_DB: Final = 10.0  # this far above the room's own noise counts as a sound
+# Browsers mute the background, but let it through for about 0.3 s after each sound. That tail is
+# far quieter than the sound itself, and would turn a "t" into something long.
+TAIL_DB: Final = 25.0
 QUIETEST_DB: Final = -58.0  # nothing below this counts, however quiet the room is
 FLOOR_STEPS: Final = 300  # the room's noise is judged over the last 3 s
 MIN_SOUND_S: Final = 0.03  # a "t" is tiny; anything shorter is a click
@@ -73,7 +76,7 @@ class SoundMeter:
         """Forget the sounds so far, but not how noisy the room is."""
         self.kinds: list[Kind] = []
         self.quiet_s = 0.0
-        self._tilts: list[float] = []
+        self._steps: list[tuple[float, float]] = []  # loudness, and low minus high
 
     @property
     def finished(self) -> bool:
@@ -101,11 +104,11 @@ class SoundMeter:
         high = _decibels(np.diff(newest) * (self._rate / TUNED_AT_HZ))
         louder = [self._is_louder(*pair) for pair in zip((low, high), self._floors, strict=True)]
         if any(louder):
-            self._tilts.append(low - high)
+            self._steps.append((max(low, high), low - high))
             self.quiet_s = 0.0
             return
         self.quiet_s += STEP_S
-        if self._tilts and self.quiet_s >= JOIN_S:
+        if self._steps and self.quiet_s >= JOIN_S:
             self._close()
 
     def _is_louder(self, level: float, floor: deque[float]) -> bool:
@@ -114,7 +117,9 @@ class SoundMeter:
         return level > max(room + LOUDER_DB, QUIETEST_DB)
 
     def _close(self) -> None:
-        tilts, self._tilts = self._tilts, []
+        steps, self._steps = self._steps, []
+        peak = max(level for level, _ in steps)
+        tilts = [tilt for level, tilt in steps if level >= peak - TAIL_DB]
         length = len(tilts) * STEP_S
         if length < MIN_SOUND_S or len(self.kinds) >= MAX_SOUNDS:
             return

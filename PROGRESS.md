@@ -14,7 +14,8 @@
 ### 2026-12-22: Glowy hears letter sounds (Alvaro: he doesn't take in "sss" or "t")
 - Done: new `agent/src/glowy_agent/sounds.py` measures her microphone next to Deepgram while Glowy waits for a sound, and puts a sound note in her turn when Deepgram wrote nothing. New tool `listen_for_sound`, new letter sound rules in `tutor.md`. The first-visit sound check needed no change: every answer there is a number.
 - Evidence: on letter sounds cut from recorded words (Speech Commands), stretched to about half a second to a second, it noticed 99% and got the kind right 91%. Naming the exact letter was only 67% right in a trial, so Glowy never claims to know it (ADR 0008).
-- Not run: a real voice session with her microphone.
+- Browser run: 18 recorded sounds played as the microphone in Chromium, through the real site, a local LiveKit and the real agent with stand-ins for Deepgram, Claude and ElevenLabs. All 18 were noticed with the right kind. The first try called "t" and "k" long, because the browser lets background noise in after a sound; fixed and tested.
+- Not run: a live session with the real services and her own microphone.
 - Merge danger: two-way door. Live after Launch Glowy.
 
 ### 2026-12-21: Glowy's moods blend (Alvaro: he stutters when he starts or stops talking)
