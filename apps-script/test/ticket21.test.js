@@ -105,7 +105,7 @@ function fakeBook(tabNames, flagsRows) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => ({ SHEET_SECRET: SECRET, GUARDIAN_EMAIL: "g@example.com" })[k] }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => { log.push(["insert", n]); return mk(n, []); } }),
+      getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => { log.push(["insert", n]); return mk(n, []); }, setSpreadsheetTimeZone: (z) => log.push(["timezone", z]) }),
       newDataValidation: () => { builder.range = builder.list = undefined; return builder; },
       newConditionalFormatRule: () => builder,
     },
@@ -138,6 +138,20 @@ test("setUpSheet can be run twice and fails clearly when a tab is missing", () =
   ctx.setUpSheet();
   const { ctx: bad } = fakeBook(TABS.filter((t) => t !== "Skills"), []);
   assert.throws(() => bad.setUpSheet(), /missing tab Skills/);
+});
+
+test("setUpSheet makes every tab in a brand-new spreadsheet, and Glowy can then use it", () => {
+  const { ctx, log, sheets, post } = fakeBook([], []);
+  ctx.setUpSheet();
+  for (const t of TABS) assert.ok(sheets[t], "made " + t);
+  assert.deepEqual(log.find((e) => e[0] === "timezone"), ["timezone", "America/Los_Angeles"]);
+  assert.equal(sheets.Results.data[0].join(), "date,skill,score,wcpm_or_math_score,errors,mood,minutes,strategy,resultId");
+  assert.deepEqual(sheets.Skills.data.slice(1).map((r) => r[0]), ["R-cvc", "M-add-20"]);
+  assert.ok(log.some((e) => e[0] === "checkbox" && e[1] === "Profile"));
+  const inserted = log.filter((e) => e[0] === "insert").length;
+  ctx.setUpSheet();
+  assert.equal(log.filter((e) => e[0] === "insert").length, inserted, "a second run adds no tabs");
+  assert.equal(post({ action: "getUsage" }).ok, true);
 });
 
 test("S5: a new flag goes into the first empty row, above the pre-filled checkbox rows, with a Pacific time", () => {

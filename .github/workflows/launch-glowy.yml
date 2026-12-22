@@ -1,0 +1,95 @@
+# Puts Glowy's voice half on LiveKit Cloud. Run it by hand: Actions > Launch Glowy > Run workflow.
+# The first run creates the agent and saves its id in agent/livekit.toml. Later runs update it.
+name: Launch Glowy
+on: workflow_dispatch
+
+concurrency: { group: launch-glowy }
+
+permissions:
+  contents: read
+
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that every setting is filled in
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+          ELEVEN_API_KEY: ${{ secrets.ELEVEN_API_KEY }}
+          ELEVEN_VOICE_ID: ${{ secrets.ELEVEN_VOICE_ID }}
+          SHEET_URL: ${{ secrets.SHEET_URL }}
+          SHEET_SECRET: ${{ secrets.SHEET_SECRET }}
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+          LEARNER_NAME: ${{ secrets.LEARNER_NAME }}
+        run: |
+          bad=0
+          for name in ANTHROPIC_API_KEY DEEPGRAM_API_KEY ELEVEN_API_KEY ELEVEN_VOICE_ID \
+            SHEET_URL SHEET_SECRET LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET; do
+            value="${!name}"
+            if [ -z "$value" ]; then
+              echo "::error::$name is missing. Add it under Settings > Secrets and variables > Actions."
+              bad=1
+            elif [[ ! "$value" =~ ^[A-Za-z0-9_./:=+-]+$ ]]; then
+              echo "::error::$name has a space, a line break or a symbol that can't be used here. Paste it again."
+              bad=1
+            fi
+          done
+          # Optional. A comma here would break the list of settings sent to LiveKit.
+          if [[ "$LEARNER_NAME" == *,* || "$LEARNER_NAME" == *$'\n'* ]]; then
+            echo "::error::LEARNER_NAME must be one name, with no commas."
+            bad=1
+          fi
+          exit "$bad"
+
+  safety:
+    needs: settings
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: agent } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: Run the six safety conversations against the real model
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: uv run pytest -q tests/test_safety_live.py
+
+  launch:
+    needs: safety
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # saves agent/livekit.toml after the first launch
+    env:
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: First launch, or an update?
+        id: mode
+        run: |
+          if [ -f agent/livekit.toml ]; then echo "operation=deploy"; else echo "operation=create"; fi >> "$GITHUB_OUTPUT"
+      - name: Send Glowy to LiveKit
+        uses: livekit/deploy-action@edbe63e6c1dfc1d0903d643e76b2f552cc22fe7c # v2.19.0
+        env:
+          SECRET_LIST: "ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }},DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }},ELEVEN_API_KEY=${{ secrets.ELEVEN_API_KEY }},ELEVEN_VOICE_ID=${{ secrets.ELEVEN_VOICE_ID }},SHEET_URL=${{ secrets.SHEET_URL }},SHEET_SECRET=${{ secrets.SHEET_SECRET }},DAILY_LIMIT_MIN=${{ vars.DAILY_LIMIT_MIN || '60' }}${{ secrets.LEARNER_NAME && format(',LEARNER_NAME={0}', secrets.LEARNER_NAME) || '' }}"
+        with:
+          OPERATION: ${{ steps.mode.outputs.operation }}
+          WORKING_DIRECTORY: agent
+      - name: Remember which agent this is
+        if: steps.mode.outputs.operation == 'create'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add agent/livekit.toml
+          git commit -m "Save Glowy's LiveKit agent id"
+          git push
+      - name: Wait until Glowy is running
+        uses: livekit/deploy-action@edbe63e6c1dfc1d0903d643e76b2f552cc22fe7c # v2.19.0
+        with:
+          OPERATION: status-retry
+          WORKING_DIRECTORY: agent
+          TIMEOUT: 10m

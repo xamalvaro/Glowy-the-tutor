@@ -61,6 +61,31 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest -q
 
+  # The same image LiveKit Cloud builds: it must build, find its prompt and connect as a worker.
+  agent-image:
+    runs-on: ubuntu-latest
+    env:
+      LIVEKIT_VERSION: 1.9.11
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t glowy-agent agent
+      - name: Load the tutor prompt inside the image
+        run: >
+          docker run --rm glowy-agent /app/.venv/bin/python -c
+          "from glowy_agent.prompt import load_prompt; assert load_prompt(None, '', subject='math')"
+      - name: Start Glowy against a local LiveKit server
+        run: |
+          curl -sSL "https://github.com/livekit/livekit/releases/download/v${LIVEKIT_VERSION}/livekit_${LIVEKIT_VERSION}_linux_amd64.tar.gz" | tar xz -C "$RUNNER_TEMP" livekit-server
+          "$RUNNER_TEMP/livekit-server" --dev --bind 127.0.0.1 --node-ip 127.0.0.1 >"$RUNNER_TEMP/livekit.log" 2>&1 &
+          docker run -d --name glowy --network host -e LIVEKIT_URL=ws://127.0.0.1:7880 \
+            -e LIVEKIT_API_KEY=devkey -e LIVEKIT_API_SECRET=secret glowy-agent
+          for _ in $(seq 1 45); do
+            if docker logs glowy 2>&1 | grep -q "registered worker"; then exit 0; fi
+            sleep 1
+          done
+          docker logs glowy
+          exit 1
+
   apps-script:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: apps-script } }

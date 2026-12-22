@@ -4,12 +4,12 @@ You end with one web app URL (`SHEET_URL`) and one secret (`SHEET_SECRET`). Both
 
 ## 1. Make the Sheet
 1. In Google Sheets, create a new spreadsheet named "Glowy". Use the same Google account that will own the script.
-2. File > Settings > set **Time zone** to `(GMT-08:00) Pacific Time - Los Angeles`.
-3. Make these tabs (nine in all) with these exact names and these exact header cells in row 1. Row 1 is skipped when reading, so keep one header row and put data below it.
+2. Go straight to step 2 below. `setUpSheet` (step 2b) makes all nine tabs, the headers, the Pacific time zone and two starter skills for you. The rest of this step explains what is in them.
+3. The tabs and their columns:
 
 | Tab | Columns (A, B, C, ...) |
 |---|---|
-| `Results` | date, skill, score, wcpm_or_math_score, errors, mood, minutes, strategy, resultId (new, add this header; the code fills it and skips repeats) |
+| `Results` | date, skill, score, wcpm_or_math_score, errors, mood, minutes, strategy, resultId (filled in by the code, which skips repeats) |
 | `Plan` | week_of, focus_skill, decision, activities, wins_to_mention |
 | `Flags` | time, severity, summary, source, handled (a checkbox after `setUpSheet`) |
 | `Skills` | skill_id, name, order |
@@ -19,19 +19,18 @@ You end with one web app URL (`SHEET_URL`) and one secret (`SHEET_SECRET`). Both
 | `Profile` | id, section, text, strength, locked, updatedAt, source |
 | `Metrics` | leave empty (even the header row is rewritten); it is redrawn after every lesson |
 
-The `Plan` tab now has seven columns: `week_of, focus_skill, decision, activities, wins_to_mention, source, reviewSkillIds`. Add the last two headers. Leave `source` empty on rows you type (empty counts as `guardian`). `reviewSkillIds` is a comma-separated list of skill ids for the warm-up review (may be empty).
+The `Plan` tab also has `source` and `reviewSkillIds` as columns 6 and 7. Leave `source` empty on rows you type (empty counts as `guardian`). `reviewSkillIds` is a comma-separated list of skill ids for the warm-up review (may be empty).
 
-On `Profile`, select column E (rows 2 down) and choose Insert > **Checkbox**. A ticked box means `locked`: Glowy never edits, strengthens, weakens or removes that note. **A note you type yourself (empty `source` column) counts as locked too**, ticked or not, so Glowy never rewrites or deletes it. Only notes Glowy wrote (`source` is `auto`) can change. To let Glowy take over a note of yours, type `auto` in its `source` cell. Sections are `helps`, `avoid`, `talk`, `hooks`, `energy`, `watch`. You can type your own notes (leave `id` empty, it is filled in; strength 1 to 5). Plain text format for column A on `Attempts` and `Sessions` keeps dates as `2026-12-20`.
+On `Profile`, a ticked box in column E means `locked`: Glowy never edits, strengthens, weakens or removes that note. **A note you type yourself (empty `source` column) counts as locked too**, ticked or not, so Glowy never rewrites or deletes it. Only notes Glowy wrote (`source` is `auto`) can change. To let Glowy take over a note of yours, type `auto` in its `source` cell. Sections are `helps`, `avoid`, `talk`, `hooks`, `energy`, `watch`. You can type your own notes (leave `id` empty, it is filled in; strength 1 to 5).
 
-4. On the `Usage`, `Results` and `Plan` tabs, select column A and choose Format > Number > **Plain text** so dates stay as `2026-12-20`. (The code also copes if Sheets turns them into dates, as long as the time zone is Pacific.)
-5. Fill `Skills`, one row per skill, in teaching order. The skill id starts with `R-` for reading or `M-` for math, and must match the progress tracker. Start with these two and add the rest from the tracker:
+4. Fill `Skills`, one row per skill, in teaching order. The skill id starts with `R-` for reading or `M-` for math, and must match the progress tracker. These two are filled in for you. Add the rest from the tracker:
 
 | skill_id | name | order |
 |---|---|---|
 | `R-cvc` | CVC words | 1 |
 | `M-add-20` | Add within 20 | 2 |
 
-6. Fill one `Plan` row each week. The newest (last) row is today's plan.
+5. Fill one `Plan` row each week. The newest (last) row is today's plan.
    - `focus_skill`: a skill id from `Skills`.
    - `decision`: exactly `advance`, `repeat` or `step back`.
    - `activities` and `wins_to_mention`: plain text. They are passed to the tutor as written, so write short sentences.
@@ -45,20 +44,21 @@ On `Profile`, select column E (rows 2 down) and choose Insert > **Checkbox**. A 
 
 ## 2b. Set the Sheet up (one click)
 In the Apps Script editor pick `setUpSheet` in the dropdown and press Run (approve the permission). It is safe to run again. It:
+- in a brand-new spreadsheet, makes all nine tabs with their headers, two starter skills and the Pacific time zone. If any of the tabs already exist it leaves them alone;
 - adds dropdowns to the `Plan` tab: `focus_skill` only accepts an id from `Skills` (so "r-CVC" is refused instead of silently giving Glowy no plan), and `decision` only accepts `advance`, `repeat` or `step back`;
 - turns `Flags` column E (`handled`) into a checkbox. **When you have dealt with a flag, tick the checkbox in column E.** Unticked urgent rows show in red;
 - sets plain text on the date columns, on the Results score columns (C and D) and on the Attempts `item` column, so "7/8" is never turned into a date;
 - freezes the header row on every tab;
 - adds a **Start here** tab with the three weekly steps.
 
-New flags are written with a Pacific time like `2026-12-20 5:00 PM` into the first empty row, so they stay near the top even when column E is full of checkboxes. This replaces the manual "Plain text" and checkbox steps above; do them by hand only if you skip `setUpSheet`. Run it again after you add a tab or paste new code.
+New flags are written with a Pacific time like `2026-12-20 5:00 PM` into the first empty row, so they stay near the top even when column E is full of checkboxes. Run it again after you paste new code.
 
 ## 3. Set Script Properties
 Project Settings > Script Properties > Add:
 
 | Property | Value |
 |---|---|
-| `SHEET_SECRET` | A long random string, at least 16 characters. Make one with a password manager. Requests are refused if this is shorter. |
+| `SHEET_SECRET` | A long random string of letters and numbers only, 32 or more. Make one with a password manager. Requests are refused if it is under 16. |
 | `GUARDIAN_EMAIL` | The address that gets flag emails and the weekly update (yours). |
 | `LEARNER_NAME` | Optional. Her first name (more than one: separate with commas). It is only used to refuse any profile note that contains it, and is never sent to a model or put in an email. |
 | `AUTO_PLAN` | `on` or `off` (default off). On: after each lesson the Sheet applies the tracker's rules and adds a Plan row marked `auto`. A row you type always wins for its week. |
@@ -73,7 +73,7 @@ Project Settings > Script Properties > Add:
 After any code change, use Deploy > Manage deployments > edit > New version. The URL stays the same.
 
 ## 5. Check it works
-Replace the two values and run this in a terminal (the `-L` is needed because Apps Script redirects):
+Optional: your first lesson also tests this. To check it on its own, replace the two values and run this in a terminal (the `-L` is needed because Apps Script redirects):
 
 ```
 curl -sL -X POST "$SHEET_URL" -H "Content-Type: application/json" -d '{"secret":"YOUR_SECRET","action":"getUsage"}'
