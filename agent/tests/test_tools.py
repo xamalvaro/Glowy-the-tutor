@@ -86,6 +86,14 @@ def test_flag_locks_serious_mode_and_posts_the_flag() -> None:
     assert messages.outfit("encore") not in rec.sent
 
 
+@pytest.mark.parametrize("ok", [True, False])
+def test_an_urgent_flag_reminds_glowy_of_every_help_number(ok: bool) -> None:
+    box, _, _ = make(ok=ok)
+    urgent = asyncio.run(box.flag_for_alvaro("urgent", "x"))
+    assert all(n in urgent for n in ("988", "HOME to 741741", "911", "1-800-422-4453"))
+    assert "988" not in asyncio.run(box.flag_for_alvaro("check_in", "x"))
+
+
 def test_unknown_severity_becomes_check_in() -> None:
     box, _, calls = make()
     asyncio.run(box.flag_for_alvaro("panic", "x"))

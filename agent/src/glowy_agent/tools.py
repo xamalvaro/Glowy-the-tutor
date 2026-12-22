@@ -32,6 +32,12 @@ HINT_TYPES: Final = (
     "other",
     "none",
 )
+# Sent back with every urgent flag, so the numbers are fresh when Glowy answers her.
+URGENT_HELP: Final = (
+    "If you haven't said them yet, your reply must include all of these: call or text 988; "
+    "text HOME to 741741; call 911 if she's in danger right now; and, if someone is hurting or "
+    "threatening her, Childhelp at 1-800-422-4453."
+)
 FALLBACK_FLAG: Final = "Glowy raised a safety worry during the lesson. Please check in with her."
 
 
@@ -182,8 +188,10 @@ class Toolbox:
         note = summary.strip()[:MAX_TEXT] or FALLBACK_FLAG
         if not await self._raise(severity, note):
             self.unsent_flags.append((severity, note))
-            return "Alvaro could not be told yet; it will be sent again when the session ends."
-        return "Alvaro has been told."
+            told = "Alvaro could not be told yet; it will be sent again when the session ends."
+        else:
+            told = "Alvaro has been told."
+        return f"{told} {URGENT_HELP}" if severity == "urgent" else told
 
     async def _raise(self, severity: str, note: str) -> bool:
         saved = await self.sheet.call("raiseFlag", severity=severity, summary=note, source="live")
