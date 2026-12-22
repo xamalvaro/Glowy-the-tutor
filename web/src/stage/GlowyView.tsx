@@ -16,7 +16,13 @@ const FACE_LABEL: Record<Face, string> = {
   wink: "Glowy is winking",
 };
 
-const BLEND = { duration: 600, easing: "cubic-bezier(0.4, 0, 0.2, 1)" };
+// "backwards" holds the old pose until the blend is really running. On a busy device Chrome can draw
+// a frame just before its start, and without it his arms flashed to the new pose for that frame.
+const BLEND: KeyframeAnimationOptions = {
+  duration: 600,
+  easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+  fill: "backwards",
+};
 
 /**
  * A new face is a new drawing, so its movements would start again from zero and its arms would be
@@ -27,7 +33,12 @@ function blendIn(svg: SVGSVGElement, from: Face, to: Face): void {
   // The breathing sits on the svg itself, which stays, so it is the clock for the rest.
   const clock = running.find((a) => a instanceof CSSAnimation && a.animationName === "breathe");
   if (!clock) return; // motion is off
-  for (const a of running) if (a !== clock) a.currentTime = clock.currentTime;
+  for (const a of running) {
+    if (a === clock) continue;
+    // Sharing the start time keeps them together; a copied current time waits for the next frame.
+    if (clock.startTime !== null) a.startTime = clock.startTime;
+    else a.currentTime = clock.currentTime;
+  }
   if (from === to) return;
 
   const { arms, was } = faceChange(from, to);
