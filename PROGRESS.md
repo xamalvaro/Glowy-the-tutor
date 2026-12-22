@@ -199,3 +199,10 @@
 - Merge danger: two-way door, nothing deployed. The Glowy picture label changed wording, so any test that read "looking" would break (none does).
 - After merging, you need to: nothing.
 - Retro ideas: (6/10) have the shared folder keep a lock or a diff check, since `room.ts` lost a ticket's work; (4/10) try TalkBack once on the real phone.
+
+### 2026-12-22: Launch without a terminal
+- Done: `agent/Dockerfile` (LiveKit's generated one runs `agent.py`, which doesn't exist here, so the first deploy would have failed). A hand-run GitHub Action, **Launch Glowy**, checks the settings, runs the live safety test, then creates or updates the agent on LiveKit Cloud with LiveKit's own action. `setUpSheet` makes all nine tabs in a brand-new spreadsheet. The setup guide no longer needs a Mac or a terminal.
+- Evidence: apps-script 102 tests pass; the web build passes; the agent installed the way the Dockerfile does registers with a local LiveKit server. CI builds the real image and checks the same. Not tried: a real LiveKit Cloud launch, the live safety test with a real key, and `setUpSheet` in a real Sheet.
+- Merge danger: two-way door. Launch Glowy only runs by hand, and its first run commits `agent/livekit.toml` to main.
+- After merging, you need to: follow `docs/setup-guide.md`.
+- Known: LiveKit's free plan lets Glowy sleep, and the site gives up on him after 15 seconds.

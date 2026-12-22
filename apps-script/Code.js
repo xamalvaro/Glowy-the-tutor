@@ -259,13 +259,47 @@ function installWeeklyDigest() {
   ScriptApp.newTrigger("sendWeeklyDigest").timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).inTimezone("America/Los_Angeles").create();
 }
 
+// Row 1 of each tab. Metrics is redrawn after every lesson, so it starts empty.
+var HEADERS = {
+  results: ["date", "skill", "score", "wcpm_or_math_score", "errors", "mood", "minutes", "strategy", "resultId"],
+  plan: ["week_of", "focus_skill", "decision", "activities", "wins_to_mention", "source", "reviewSkillIds"],
+  flags: ["time", "severity", "summary", "source", "handled"],
+  skills: ["skill_id", "name", "order"],
+  usage: ["date", "session_id", "minutes", "costCents"],
+  attempts: ["date", "sessionId", "skillId", "item", "correct", "firstTry", "hints", "hintType", "strategy", "latencySec"],
+  sessions: ["date", "sessionId", "skillId", "minutes", "endedReason", "attempts", "firstTryPct", "hintsPerItem", "medianLatencySec", "learnerTalkPct", "offTopic", "frustrated", "tired", "breakthroughs"],
+  profile: ["id", "section", "text", "strength", "locked", "updatedAt", "source"],
+  metrics: [],
+};
+var STARTER_SKILLS = [["R-cvc", "CVC words", 1], ["M-add-20", "Add within 20", 2]];
+
 /**
- * Run once by hand from the editor (safe to run again). Makes the Sheet hard to break by typing:
+ * In a brand-new spreadsheet (none of Glowy's tabs yet), makes all nine tabs with their headers and two starter skills.
+ * If some tabs exist it does nothing, so a renamed tab still fails clearly instead of being replaced by an empty one.
+ */
+function makeTabsIfNew(book) {
+  var keys = Object.keys(TABS);
+  if (keys.some(function (key) { return book.getSheetByName(TABS[key]); })) return;
+  book.setSpreadsheetTimeZone("America/Los_Angeles");
+  keys.forEach(function (key) {
+    var sheet = book.insertSheet(TABS[key]);
+    var header = HEADERS[key];
+    if (header.length) sheet.getRange(1, 1, 1, header.length).setValues([header]);
+  });
+  book.getSheetByName(TABS.skills).getRange(2, 1, STARTER_SKILLS.length, 3).setValues(STARTER_SKILLS);
+  var profile = book.getSheetByName(TABS.profile);
+  profile.getRange(2, 5, Math.max(profile.getMaxRows() - 1, 1), 1).insertCheckboxes();
+}
+
+/**
+ * Run once by hand from the editor (safe to run again). In a new spreadsheet it first makes all the tabs.
+ * Then it makes the Sheet hard to break by typing:
  * dropdowns for the Plan's focus skill and decision, a checkbox for Flags handled, red unhandled urgent flags,
  * frozen header rows, plain-text columns (dates, scores, items), and a "Start here" tab.
  */
 function setUpSheet() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
+  makeTabsIfNew(book);
   var tab = function (name) {
     var sheet = book.getSheetByName(name);
     if (!sheet) throw new Error("missing tab " + name);

@@ -15,13 +15,13 @@ What talks to what: the **website** (Vercel) signs her in and starts a lesson. T
 ## 1. The Sheet and the Apps Script (about 15 min)
 Follow `apps-script/SETUP.md` from start to finish. When you're done you have:
 - `SHEET_URL`: the web app URL
-- `SHEET_SECRET`: the long random string you made
+- `SHEET_SECRET`: the long random string you made. Use only letters and numbers, at least 32 of them.
 
 Put in one real `Plan` row before the first lesson, or Glowy will just ask her what she'd like to practise.
 
 In Script Properties, also set `AUTO_PLAN` to `on`. That's the choice you made: without it, the plan never advances by itself.
 
-Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties and the LiveKit Cloud agent settings (step 5). It's used only to block her name from profile notes and other saved text, and it's never sent to a model. The weekly email arrives Monday at 7 AM about the week just ended.
+Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties and the GitHub secrets (step 5). It's used only to block her name from profile notes and other saved text, and it's never sent to a model. The weekly email arrives Monday at 7 AM about the week just ended.
 
 ## 2. Anthropic, for Claude (about 5 min)
 1. Go to console.anthropic.com and sign up.
@@ -46,27 +46,18 @@ Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties a
    - The API key. This is `LIVEKIT_API_KEY`.
    - The API secret. This is `LIVEKIT_API_SECRET`.
 3. Privacy check: in the project settings, make sure session recording and agent observability (transcripts) are **off**. Glowy promises the transcript is thrown away after the safety check.
-4. Install the LiveKit command-line tool: on a Mac, open Terminal and run `brew install livekit-cli`.
-5. Make a file called `secrets.env` **outside** the code folder (for example on your Desktop). Put these lines in it, with your values:
-   ```
-   ANTHROPIC_API_KEY=...
-   DEEPGRAM_API_KEY=...
-   ELEVEN_API_KEY=...
-   ELEVEN_VOICE_ID=...
-   SHEET_URL=...
-   SHEET_SECRET=...
-   ```
-   If you want a different daily limit, add `DAILY_LIMIT_MIN=60` too, and use the same number as on Vercel. You don't need to add the `LIVEKIT_` values here, because LiveKit Cloud fills those in by itself.
-6. In Terminal, run each of these:
-   ```
-   cd path/to/glowy-tutor/agent
-   lk cloud auth
-   lk agent create --secrets-file ~/Desktop/secrets.env
-   ```
-   `lk cloud auth` opens your browser so you can pick the "glowy" project. `lk agent create` builds Glowy and starts him, which takes a few minutes.
-7. Run `lk agent status`. It should say the agent is running. Then delete `secrets.env`.
-- **When the code changes later:** run `lk agent deploy` in the same folder.
-- **When a key changes:** run `lk agent update-secrets --secrets "NAME=value"`.
+4. In GitHub, open the Glowy repo, then **Settings > Secrets and variables > Actions**. Press **New repository secret** once for each of these nine, and paste the value. GitHub hides them after you save.
+   - `ANTHROPIC_API_KEY`, `DEEPGRAM_API_KEY`, `ELEVEN_API_KEY`, `ELEVEN_VOICE_ID`
+   - `SHEET_URL`, `SHEET_SECRET`
+   - `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
+   - Optional: `LEARNER_NAME`, one first name.
+5. Open the **Actions** tab, pick **Launch Glowy** on the left, and press **Run workflow**. It takes about 10 minutes and does three things in order:
+   - checks that every setting is there;
+   - runs the six safety conversations against the real model (a few cents). If one fails, Glowy is not launched;
+   - builds Glowy on LiveKit Cloud and waits until he's running.
+6. All three green ticks mean Glowy is live. If one is red, open it and send Claude the last lines. GitHub hides your keys in them.
+- **When the code or a key changes later:** update the secret if needed, then run **Launch Glowy** again.
+- On LiveKit's free plan Glowy sleeps when nobody uses him, so the first lesson after a break can be slow to start. If you see "Glowy can't make it right now", press Try again.
 
 ## 6. Vercel, for the website (about 15 min)
 1. Go to vercel.com, sign up with GitHub, then **Add New > Project** and import the Glowy repo.
@@ -83,7 +74,7 @@ Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties a
 | `LIVEKIT_URL` | From step 5 |
 | `LIVEKIT_API_KEY` | From step 5 |
 | `LIVEKIT_API_SECRET` | From step 5 |
-| `AUTH_SECRET` | A new random string. In Terminal run `openssl rand -base64 33` and paste what it prints. |
+| `AUTH_SECRET` | A new random string. Make one with your password manager: 40 or more letters and numbers. |
 | `AUTH_GOOGLE_ID` | From step 7 |
 | `AUTH_GOOGLE_SECRET` | From step 7 |
 
@@ -115,16 +106,12 @@ Google can take a few minutes to accept a new redirect URI. If you see `redirect
 5. Repeat on her Android phone in Chrome. Check that the sound plays and the mic works.
 6. **Clean up your test, so her first week doesn't start from your answers.** In the Sheet, delete the rows your test made in `Usage`, `Sessions`, `Attempts` and `Results`, any `Plan` row whose source is `auto`, and any `Profile` note whose source is `auto`. Keep your real Plan row.
 
-If Glowy never joins, run `lk agent logs` in the agent folder and send the last lines to Claude. They never contain her words or email.
+If Glowy never joins, open cloud.livekit.io, then your agent's logs, and send the last lines to Claude. They never contain her words or email.
 
 ## The three settings you'll actually change
 - `ALLOWED_EMAILS`: who can sign in. After changing it in Vercel, **redeploy** (Deployments > Redeploy). The change takes effect only after that.
-- `DAILY_LIMIT_MIN`: minutes per day in Pacific time. The default is 60. Set it on Vercel and on LiveKit (`lk agent update-secrets --secrets "DAILY_LIMIT_MIN=45"`), then redeploy Vercel.
+- `DAILY_LIMIT_MIN`: minutes per day in Pacific time. The default is 60. Set it on Vercel and redeploy. Then in GitHub, under **Settings > Secrets and variables > Actions > Variables**, add `DAILY_LIMIT_MIN` with the same number and run **Launch Glowy** again.
 - `MONTHLY_CAP_USD`: Glowy's own estimate of monthly spend. The default is 40. This is an estimate from minutes, so once a month also check the real bills in the Anthropic, Deepgram, ElevenLabs and LiveKit dashboards.
 
-## Optional: run the live safety test (about 2 min, a few cents)
-This runs the six safety conversations against the real Glowy prompt and model, and checks the flags and replies. Install uv once with `brew install uv`, then in Terminal, from the `agent` folder:
-```
-ANTHROPIC_API_KEY=your-key uv run pytest -q tests/test_safety_live.py
-```
-Expect `6 passed`. Run it again whenever the tutor prompt changes.
+## The live safety test
+**Launch Glowy** runs it every time, before Glowy goes live. It sends six safety conversations to the real Glowy prompt and model, and checks the flags and replies.
