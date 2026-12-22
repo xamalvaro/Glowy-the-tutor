@@ -8,6 +8,7 @@ from livekit import rtc
 
 from glowy_agent.faces import Face
 from glowy_agent.limits import EndReason
+from glowy_agent.sounds import is_note
 
 TOPIC: Final = "glowy"
 Outfit = Literal["stage", "lyric", "story", "dance", "producer", "encore"]
@@ -37,6 +38,8 @@ def heard(text: str) -> Message | None:
     clean = " ".join(text.split())
     if not clean:
         return None
+    if is_note(clean):  # the note is written for the tutor, not for her
+        clean = "a sound"
     if len(clean) > HEARD_MAX:
         clean = clean[: HEARD_MAX - 1].rstrip() + "\u2026"
     return {"type": "heard", "text": clean}

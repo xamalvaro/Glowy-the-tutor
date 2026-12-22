@@ -30,6 +30,9 @@ Use these exact words in specs, file names, functions, Sheet tabs and on screen.
 - **Ladder**: the fixed order of skills for a subject, in `LADDER` (`apps-script/lib.js`).
 - **Screen card**: what the tutor puts on screen big: a word, a sentence, a number line or equal groups. Sent with the `show_on_screen` tool.
 
+- **Letter sound**: one sound that isn't a word, like "sss" or "t". The tutor calls `listen_for_sound` before asking for one.
+- **Sound note**: the bracketed line the tutor gets when she makes a letter sound: long or short, with or without her voice. Never which letter.
+
 ## Safety
 - **Flag**: an alert to the guardian. Severity is `urgent` or `check_in`. Stored in the Flags tab and emailed.
 - **Live flag**: a flag raised by the tutor during a session (`flag_for_alvaro` tool).
