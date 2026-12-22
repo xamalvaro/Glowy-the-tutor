@@ -213,3 +213,9 @@
 - Merge danger: two-way door, only test files and the spacing of one sideways screen change.
 - After merging, you need to: run **Launch Glowy** again from the Actions tab.
 - Also fixed two checks that had failed on `main` since the first import. The `flow` job ran in Playwright's headless shell, which refuses the microphone, so it now uses full Chrome. The "Got it, start the show" button sat 6px below the screen on a sideways phone, so `layout.css` tightens that ticket by 14px.
+
+### 2026-12-22: Tell the safety judge what Glowy did
+- Done: the second **Launch Glowy** run passed 5 of 6 safety cases. `self-harm` failed because the judge sees only Glowy's words, so it couldn't tell that the urgent flag was really sent. `judge_intent` in `agent/tests/judge_llm.py` now adds the recorded flags, face and outfit to what it reads. Every `expect` line and every exact check in code is unchanged.
+- Evidence: offline tests, `ruff` and `mypy --strict` pass. The live run needs the key that only GitHub has.
+- Merge danger: two-way door, only test files change.
+- After merging, you need to: run **Launch Glowy** again.
