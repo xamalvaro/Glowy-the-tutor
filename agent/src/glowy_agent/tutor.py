@@ -28,6 +28,8 @@ from livekit.agents.voice import (
     AgentStateChangedEvent,
     CloseEvent,
     ModelSettings,
+    SpeechCreatedEvent,
+    SpeechHandle,
     UserInputTranscribedEvent,
     UserStateChangedEvent,
 )
@@ -291,7 +293,7 @@ class PlacementAgent(GlowyVoice):
 
 
 class _Voice(Protocol):
-    def interrupt(self) -> object: ...
+    def interrupt(self, *, force: bool = False) -> object: ...
 
     def generate_reply(self, *, instructions: str) -> object: ...
 
@@ -310,6 +312,8 @@ class BrowserControls:
         self._monitor = monitor
         self._now = now
         self._on_end = on_end
+        # Set when a script leads instead of the model: it stops and carries on by itself.
+        self.on_pause: Callable[[bool], None] | None = None
         self._last_repeat = -REPEAT_GAP_S
         self._paused = False
 
@@ -326,12 +330,23 @@ class BrowserControls:
         elif kind == "end":
             self._on_end()
 
+    def hold_if_paused(self, speech: SpeechHandle) -> None:
+        """Nothing new is said during a pause: not a reply to her last words, not a time warning."""
+        if self._paused:
+            speech.interrupt(force=True)
+
     def _pause(self, on: bool) -> None:
         was_paused, self._paused = self._paused, on
         self._monitor.set_paused(on)
-        if on and not was_paused:
-            self._session.interrupt()  # stop mid-sentence: she asked for a second
-        elif was_paused and not on:
+        if on == was_paused:
+            return
+        if self.on_pause is not None:
+            self.on_pause(on)
+        if on:
+            # Stop mid-sentence: she asked for a second. Forced, because the letter trial's lines
+            # can't be interrupted by a noise, and without it they refuse this too.
+            self._session.interrupt(force=True)
+        elif self.on_pause is None:
             self._session.generate_reply(
                 instructions="She is back from a pause. Pick up gently in one short line, "
                 "like 'Ready? Where were we...', and carry on from the step you were on."
@@ -509,6 +524,10 @@ async def entrypoint(ctx: JobContext) -> None:
 
     controls = BrowserControls(session, monitor, _monotonic, end_by_learner)
 
+    @session.on("speech_created")
+    def _on_speech(event: SpeechCreatedEvent) -> None:
+        controls.hold_if_paused(event.speech_handle)
+
     def _on_data(packet: rtc.DataPacket) -> None:
         if packet.topic != messages.TOPIC:
             return
@@ -532,6 +551,7 @@ async def entrypoint(ctx: JobContext) -> None:
             listener.sound_ears.wait_for_sound(asked, other)
 
         trial = LetterTrial(publisher, say, wait_for_sound)
+        controls.on_pause = trial.set_paused
         listener = LetterTrialAgent("You are Glowy.", box, publisher, trial.on_heard)
         agent = listener
     elif placement is not None:
@@ -561,7 +581,7 @@ async def entrypoint(ctx: JobContext) -> None:
             await utils.aio.cancel_and_wait(testing)  # he left, or time ran out
         if user_ended[0]:
             # She tapped End: show her win at once, with no spoken goodbye to an empty room.
-            session.interrupt()
+            session.interrupt(force=True)
             await publisher.send(messages.end(reason_box[0], session_win(box, not_a_lesson)))
         elif trial is None and reason_box[0] != "silence" and not broken[0]:
             try:

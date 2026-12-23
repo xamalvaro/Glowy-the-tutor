@@ -55,7 +55,7 @@ The start screen calls `GET /api/plan`. With a plan, the subject is fixed to the
 Card limits (both sides refuse anything bigger, and the agent checks before it tells the model "shown"): numberLine numbers are whole numbers within ±1000, `to - from` is 1 to 200, at most 20 hops, and `start` plus every running total of `hops` stays within `from`..`to`; groups: `groups` 1–12 and `each` 1–12; word: 1–20 `sounds`, each 1–20 characters, `lit` 0..number of sounds; text fields at most 400 characters.
 
 ## Browser to agent (topic `glowy`, JSON)
-`{type: "repeat"}` (Say it again; the agent ignores a repeat within 3 s of the last) · `{type: "pause", on: boolean}` · `{type: "end"}`
+`{type: "repeat"}` (Say it again; the agent ignores a repeat within 3 s of the last) · `{type: "pause", on: boolean}` (Glowy says nothing until `on: false`) · `{type: "end"}`
 
 ## Sound check (placement)
 Glowy runs it by voice on the learner's first visit. Why it works this way: `docs/adr/0007-sound-check.md`.

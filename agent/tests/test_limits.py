@@ -66,6 +66,17 @@ def test_pause_stops_silence_timer_but_not_the_session_limit() -> None:
     assert m.check() == End("time")
 
 
+def test_the_warning_waits_for_the_end_of_a_pause() -> None:
+    clock = FakeClock()
+    m = LimitMonitor(clock)
+    clock.now += 1000
+    m.set_paused(True)
+    clock.now += 100
+    assert m.check() is None
+    m.set_paused(False)
+    assert m.check() == Warn(minutes_left=2)
+
+
 def test_daily_limit_shortens_the_session_and_names_the_reason() -> None:
     assert session_limit_s(0) == (1200, "time")
     assert session_limit_s(50) == (600, "daily_limit")

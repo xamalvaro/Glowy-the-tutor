@@ -57,28 +57,31 @@ class LetterTrial:
     leaned_right: int = 0  # of the unsure ones
     silent: int = 0
     mixed_up: list[str] = field(default_factory=list)
-    _heard: asyncio.Queue[Heard] = field(default_factory=asyncio.Queue)
+    _heard: asyncio.Queue[Heard | None] = field(default_factory=asyncio.Queue)  # None: a pause
+    _playing: asyncio.Event = field(default_factory=asyncio.Event)
+    _pauses: int = 0
+
+    def __post_init__(self) -> None:
+        self._playing.set()
+
+    def set_paused(self, on: bool) -> None:
+        """Hold the test where it is. On resume the question that was cut off is asked again."""
+        if on:
+            self._pauses += 1
+            self._playing.clear()
+            self._heard.put_nowait(None)  # stop waiting for a sound: the microphone is off
+        else:
+            self._playing.set()
 
     def on_heard(self, heard: Heard) -> None:
         self._heard.put_nowait(heard)
 
     async def run(self) -> None:
-        await self.say(
-            "Let's test my ears. I'll ask for one sound at a time. Make just the sound, not the "
-            "word."
-        )
+        await self._say_intro()
         asked = questions()
         for number, (letter, other) in enumerate(asked, 1):
-            word = WORDS[letter]
-            text = f"{letter}\u2002as in {word}"
-            await self.publisher.send(messages.card({"kind": "sentence", "text": text}))
-            while not self._heard.empty():
-                self._heard.get_nowait()  # one that came in too late for the last question
-            self.wait_for_sound(letter, other)
-            await self.say(f"Make the first sound in {word}.")
-            try:
-                heard = await asyncio.wait_for(self._heard.get(), self.wait_s)
-            except TimeoutError:
+            heard = await self._ask(letter, other)
+            if heard is None:
                 self.silent += 1
                 await self.publisher.send({"type": "heard", "text": "nothing"})
             else:
@@ -86,7 +89,40 @@ class LetterTrial:
             lit = number * LIGHTSTICKS // len(asked)
             await self.publisher.send(messages.progress(lit, LIGHTSTICKS))
             await asyncio.sleep(self.read_s)
+        await self._until_playing()  # the end screen waits for her too
         log.info("letter trial: %s", self.win())
+
+    async def _until_playing(self) -> None:
+        while not self._playing.is_set():  # it can be paused again before this wakes up
+            await self._playing.wait()
+
+    async def _say_intro(self) -> None:
+        pauses = -1
+        while pauses != self._pauses:  # cut off by a pause: say it again
+            await self._until_playing()
+            pauses = self._pauses
+            await self.say(
+                "Let's test my ears. I'll ask for one sound at a time. Make just the sound, not "
+                "the word."
+            )
+
+    async def _ask(self, letter: str, other: str) -> Heard | None:
+        """Ask for one sound, again after each pause. None when no sound came."""
+        word = WORDS[letter]
+        while True:
+            await self._until_playing()
+            while not self._heard.empty():
+                self._heard.get_nowait()  # one that came in too late for the last question
+            text = f"{letter}\u2002as in {word}"
+            await self.publisher.send(messages.card({"kind": "sentence", "text": text}))
+            self.wait_for_sound(letter, other)
+            await self.say(f"Make the first sound in {word}.")
+            try:
+                heard = await asyncio.wait_for(self._heard.get(), self.wait_s)
+            except TimeoutError:
+                return None
+            if heard is not None:
+                return heard
 
     def _mark(self, heard: Heard) -> messages.Message:
         # Only measurements: no audio and no words. Without them a poor result can't be explained.
