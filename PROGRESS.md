@@ -11,6 +11,12 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-23: Easy on close sounds, careful with the whole word (Alvaro's idea)
+- Done: for b/d, t/k, d/g and b/g Glowy accepts either lone sound, then has her read a word where the other sound makes a different word. A wrong word gets one more try before it's logged. Clear pairs like s/sh still get "try once more".
+- New: Launch Glowy prints how well speech-to-text hears 16 such words, said by ElevenLabs. It's a report and never stops a launch.
+- Not run: the real services. Her own voice is the real test.
+- Merge danger: two-way door. The word rule is in the prompt, so it's live after Launch Glowy even with `LETTER_CHECK` off.
+
 ### 2026-12-23: Glowy no longer compares h with sh (Alvaro's third test: 11 right, 1 wrong, 8 not sure)
 - Cause: h was heard as sh in both of his last two tests, even with 95% certainty needed. The recordings only have a short h at the start of "happy" and "house", not a long lone "hhh".
 - Done: that pair is gone from the model, the training script and the trial, which now asks for 18 sounds. Glowy still notices an h and accepts it.

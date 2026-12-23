@@ -19,10 +19,10 @@ TIMEOUT_S = 40
 ACCEPTED_S = 8  # a refused key fails well before this
 
 
-async def speak() -> list[rtc.AudioFrame]:
+async def speak(line: str = LINE) -> list[rtc.AudioFrame]:
     # The same streaming connection a lesson uses.
     async with make_voice() as voice, voice.stream() as stream:
-        stream.push_text(LINE)
+        stream.push_text(line)
         stream.end_input()
         frames = [audio.frame async for audio in stream]
     if not frames:
@@ -30,8 +30,8 @@ async def speak() -> list[rtc.AudioFrame]:
     return frames
 
 
-async def listen(frames: list[rtc.AudioFrame]) -> None:
-    """Fails when the connection is refused or no words are heard."""
+async def listen(frames: list[rtc.AudioFrame]) -> str:
+    """What he wrote down. Fails when the connection is refused or no words are heard."""
     async with make_ears() as ears, ears.stream() as stream:
 
         async def feed() -> None:
@@ -46,7 +46,7 @@ async def listen(frames: list[rtc.AudioFrame]) -> None:
         try:
             async for event in stream:
                 if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT and event.alternatives:
-                    return
+                    return event.alternatives[0].text
         finally:
             await utils.aio.cancel_and_wait(feeding)
     raise RuntimeError("no words were heard")
