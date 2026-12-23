@@ -2,16 +2,20 @@ import { AccessToken, RoomAgentDispatch, TrackSource } from "livekit-server-sdk"
 import { z } from "zod";
 import { OUTFITS } from "@/glowy/glowy";
 
+/** Her first-visit sound check, or how well Glowy tells letter sounds apart (ADR 0009). */
+export const TRIALS = ["sound_check", "letter"] as const;
+export type Trial = (typeof TRIALS)[number];
+
 export const sessionRequest = z.object({
   subject: z.enum(["reading", "math"]),
   outfit: z.enum(OUTFITS),
-  /** The guardian trying out the sound check. Ignored for anyone else. */
-  trySoundCheck: z.boolean().optional(),
+  /** The guardian trying something out, with nothing saved. Ignored for anyone else. */
+  trial: z.enum(TRIALS).optional(),
 });
 export type SessionRequest = z.infer<typeof sessionRequest>;
 
 /** What Glowy does in the room. The server decides; the browser can't ask for a real sound check. */
-export type SessionMode = "lesson" | "sound_check" | "sound_check_trial";
+export type SessionMode = "lesson" | "sound_check" | `${Trial}_trial`;
 
 export type LiveKitSettings = { url: string; apiKey: string; apiSecret: string };
 

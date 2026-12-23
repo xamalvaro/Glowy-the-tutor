@@ -76,8 +76,8 @@ export async function POST(request: Request): Promise<Response> {
   const placement = await placementLookup;
   let mode: SessionMode = "lesson";
   if (soundCheckFor(session.user.email, placement)) mode = "sound_check";
-  else if (parsed.data.trySoundCheck && isGuardian(session.user.email, placement))
-    mode = "sound_check_trial";
+  else if (parsed.data.trial && isGuardian(session.user.email, placement))
+    mode = `${parsed.data.trial}_trial`;
   const grant = await mintToken(
     { url: LIVEKIT_URL, apiKey: LIVEKIT_API_KEY, apiSecret: LIVEKIT_API_SECRET },
     parsed.data,

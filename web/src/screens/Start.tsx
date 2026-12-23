@@ -3,6 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import type { Outfit } from "@/glowy/glowy";
 import type { StartFailure } from "@/lesson/room";
+import type { Trial } from "@/session/token";
 import { GlowyView } from "@/stage/GlowyView";
 import { Rig } from "@/stage/Rig";
 import { Crowd } from "@/stage/Crowd";
@@ -117,7 +118,7 @@ export function StartScreen({
   plan,
   planLoading = false,
   onStart,
-  onTrySoundCheck,
+  onTry,
 }: {
   busy: boolean;
   failure: StartFailure | null;
@@ -126,7 +127,7 @@ export function StartScreen({
   planLoading?: boolean;
   onStart: (subject: Subject, outfit: Outfit) => void;
   /** Only given when the guardian is signed in. */
-  onTrySoundCheck?: () => void;
+  onTry?: (trial: Trial) => void;
 }) {
   const [picked, setPicked] = useState<Subject>("reading");
   // A plan decides the subject, so the outfit and the lesson can't disagree.
@@ -218,10 +219,13 @@ export function StartScreen({
           ) : null}
         </div>
         <p className="ai-note">Glowy is an AI character Alvaro made for you.</p>
-        {onTrySoundCheck ? (
+        {onTry ? (
           <div className="trysoundcheck">
-            <button type="button" disabled={busy} onClick={onTrySoundCheck}>
+            <button type="button" disabled={busy} onClick={() => onTry("sound_check")}>
               Try her first-visit sound check
+            </button>
+            <button type="button" disabled={busy} onClick={() => onTry("letter")}>
+              Test how well Glowy hears letter sounds
             </button>
             <span>Only you see this. Nothing is saved to her plan.</span>
           </div>

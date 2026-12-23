@@ -10,12 +10,15 @@ memory, a hundredth of a second at a time, and never kept or sent anywhere.
 import asyncio
 from collections import deque
 from collections.abc import AsyncIterable, AsyncIterator, Callable
+from dataclasses import dataclass
 from typing import Final, Literal
 
 import numpy as np
 from livekit import rtc
 from livekit.agents import LanguageCode, stt, utils
 from numpy.typing import NDArray
+
+from glowy_agent.letters import Verdict, load_model
 
 NOTE_START: Final = "(She made a sound, not a word:"
 
@@ -50,9 +53,33 @@ def is_note(text: str) -> bool:
     return text.startswith(NOTE_START)
 
 
-def describe(kinds: list[Kind]) -> str:
+@dataclass(frozen=True)
+class Heard:
+    """A sound she made. `verdict` is only there when Glowy named two letters to compare."""
+
+    kinds: tuple[Kind, ...]
+    asked: str = ""
+    other: str = ""
+    verdict: Verdict | None = None
+    word: str = ""  # what the transcriber made of it, like "duh"
+
+
+_LETTER: Final[dict[Verdict, str]] = {
+    "asked": "It matches the {asked} you asked for.",
+    "other": "It sounds more like {other} than {asked}. Don't say it was wrong: make the {asked} "
+    "sound in a word, and let her try once more.",
+    "unsure": "Which letter it was isn't clear, so accept it if the kind of sound fits.",
+}
+
+
+def describe(heard: Heard) -> str:
     """What the tutor reads as her turn."""
-    return f"{NOTE_START} {'; then '.join(_LIKE[kind] for kind in kinds)}.)"
+    note = f"{NOTE_START} {'; then '.join(_LIKE[kind] for kind in heard.kinds)}."
+    if heard.word:
+        note += f' It was written down as "{heard.word}".'
+    if heard.verdict:
+        note += " " + _LETTER[heard.verdict].format(asked=heard.asked, other=heard.other)
+    return note + ")"
 
 
 def _decibels(samples: NDArray[np.float32]) -> float:
@@ -76,7 +103,13 @@ class SoundMeter:
         """Forget the sounds so far, but not how noisy the room is."""
         self.kinds: list[Kind] = []
         self.quiet_s = 0.0
+        self.audio: list[NDArray[np.float32]] = []  # each sound, until the next reset
         self._steps: list[tuple[float, float]] = []  # loudness, and low minus high
+        self._newest: list[NDArray[np.float32]] = []
+
+    @property
+    def rate(self) -> int:
+        return self._rate
 
     @property
     def finished(self) -> bool:
@@ -104,7 +137,10 @@ class SoundMeter:
         high = _decibels(np.diff(newest) * (self._rate / TUNED_AT_HZ))
         louder = [self._is_louder(*pair) for pair in zip((low, high), self._floors, strict=True)]
         if any(louder):
+            if not self._steps:
+                self._newest = [window[:-step]]  # the moment before, so a "t" keeps its start
             self._steps.append((max(low, high), low - high))
+            self._newest.append(window[-step:])
             self.quiet_s = 0.0
             return
         self.quiet_s += STEP_S
@@ -112,17 +148,19 @@ class SoundMeter:
             self._close()
 
     def _is_louder(self, level: float, floor: deque[float]) -> bool:
-        room = float(np.percentile(floor, 20)) if floor else level
+        room = sorted(floor)[len(floor) // 5] if floor else level
         floor.append(level)
         return level > max(room + LOUDER_DB, QUIETEST_DB)
 
     def _close(self) -> None:
         steps, self._steps = self._steps, []
+        newest, self._newest = self._newest, []
         peak = max(level for level, _ in steps)
         tilts = [tilt for level, tilt in steps if level >= peak - TAIL_DB]
         length = len(tilts) * STEP_S
         if length < MIN_SOUND_S or len(self.kinds) >= MAX_SOUNDS:
             return
+        self.audio.append(np.concatenate(newest))
         voiced = float(np.median(tilts)) >= VOICED_DB
         if length >= LONG_S:
             self.kinds.append("long voiced" if voiced else "long airy")
@@ -133,13 +171,19 @@ class SoundMeter:
 class SoundEars:
     """Sits beside the transcriber. Words always win: a note is only added when there are none."""
 
-    def __init__(self, her_turn: Callable[[], bool]) -> None:
+    def __init__(
+        self, her_turn: Callable[[], bool], on_heard: Callable[[Heard], None] = lambda _: None
+    ) -> None:
         self._her_turn = her_turn
+        self._on_heard = on_heard
         self._meter = SoundMeter()
         self._waiting_for_sound = False
         self._in_turn = False  # the transcriber has heard speech start, and not yet end
+        self._letters = ("", "")
 
-    def wait_for_sound(self) -> None:
+    def wait_for_sound(self, asked: str = "", other: str = "") -> None:
+        """Name two letters to also hear which of them it was. Only pairs the model is good at."""
+        self._letters = (asked, other)
         self._meter.reset()
         self._waiting_for_sound = True
 
@@ -198,7 +242,12 @@ class SoundEars:
         if event.type == stt.SpeechEventType.START_OF_SPEECH:
             self._in_turn = True
         elif event.type == stt.SpeechEventType.FINAL_TRANSCRIPT:
-            if any(option.text.strip() for option in event.alternatives):
+            words = event.alternatives[0].text.split() if event.alternatives else []
+            one = len(words) == 1 and len(self._meter.kinds) == 1
+            if self._waiting_for_sound and one and all(self._letters):
+                # "duh" for d: one stray word may well be the sound, so check the letter too.
+                event.alternatives[0].text = self._take_text(words[0].strip(".,!?"))
+            elif words:
                 self._waiting_for_sound = False
         elif event.type == stt.SpeechEventType.END_OF_SPEECH:
             self._in_turn = False
@@ -206,10 +255,27 @@ class SoundEars:
                 return self._take_note()
         return None
 
-    def _take_note(self) -> stt.SpeechEvent:
-        text = describe(self._meter.kinds)
+    def _take_text(self, word: str = "") -> str:
+        meter, (asked, other) = self._meter, self._letters
+        verdict: Verdict | None = None
+        if asked and other:
+            # Several sounds in one turn ("s, s, s" or a cough) can't be pinned to one letter.
+            alone = len(meter.audio) == 1
+            verdict = (
+                load_model().compare(
+                    meter.audio[0], meter.rate, meter.kinds[0].endswith("voiced"), asked, other
+                )
+                if alone
+                else "unsure"
+            )
+        heard = Heard(tuple(meter.kinds), asked, other, verdict, word)
         self._waiting_for_sound = False
-        self._meter.reset()
+        meter.reset()
+        self._on_heard(heard)
+        return describe(heard)
+
+    def _take_note(self) -> stt.SpeechEvent:
+        text = self._take_text()
         return stt.SpeechEvent(
             stt.SpeechEventType.FINAL_TRANSCRIPT,
             alternatives=[stt.SpeechData(language=LanguageCode("en"), text=text, confidence=1.0)],

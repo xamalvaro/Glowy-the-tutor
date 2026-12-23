@@ -102,7 +102,7 @@ export function Preview({ screen }: { screen: string }) {
         failure={null}
         plan={{ subject: "reading", skillName: "CVC words" }}
         onStart={() => {}}
-        onTrySoundCheck={() => {}}
+        onTry={() => {}}
       />
     );
   }

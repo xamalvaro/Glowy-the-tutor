@@ -68,7 +68,7 @@ Glowy runs it by voice on the learner's first visit. Why it works this way: `doc
 - Placement tab: date | subject | skill | right | asked | missed | start_skill | sessionId. Made on first use. Deleting a subject's rows makes Glowy check it again.
 - The part with `startSkillId` also adds any missing ladder skills to Skills, adds an `auto` Plan row, and emails `GUARDIAN_EMAIL`.
 - `getPlan` after that: the newest `auto` rows for reading and math take turns (the subject not in the last Sessions row; reading first). A guardian row ends the turns and wins, as before.
-- `POST /api/session` takes an optional `trySoundCheck: true` (guardian only, ignored otherwise) and replies with `soundCheck: boolean`. The server picks the mode and adds `"mode": "sound_check"` or `"sound_check_trial"` to the participant metadata; a lesson has no `mode`.
+- `POST /api/session` takes an optional `trial: "sound_check"` or `"letter"` (guardian only, ignored otherwise) and replies with `soundCheck: boolean`. The server picks the mode and adds `"mode": "sound_check"`, `"sound_check_trial"` or `"letter_trial"` to the participant metadata; a lesson has no `mode`.
 - `GET /api/plan` replies `{ok, soundCheck: "new" or "resume", minutesLeft}` while the learner's sound check isn't finished, and adds `guardian: true` for the guardian. The guardian is whoever signs in with the `GUARDIAN_EMAIL` address.
 - A Sheet that doesn't know `getPlacement` yet means normal lessons.
 - During a sound check, `progress` counts questions answered, not right answers. No Sessions, Attempts or Results rows are written; Usage and flags are.
