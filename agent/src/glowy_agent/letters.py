@@ -26,6 +26,8 @@ BANDS: Final = 26
 FFT: Final = 512
 PARTS: Final = ((0, 3), (3, 6), (6, 11))  # the start of a "b" or a "t" is what tells it apart
 NEAR_PEAK: Final = 3.5  # in natural log units, about 15 dB: the body of the sound
+# "It was the other letter" makes her try again, so it needs more proof than "it matched".
+SURE_OF_OTHER: Final = 0.95
 STOPS: Final = frozenset({"t", "k", "b", "d", "g"})
 NO_VOICE: Final = frozenset({"s", "sh", "th", "f", "h", "t", "k"})  # th as in thumb
 
@@ -128,7 +130,8 @@ class LetterModel:
         chance = second if asked == pair.second else 1 - second
         picked = asked if chance > 0.5 else other
         # A cough or a hum is neither letter, but a network of two would still choose one.
-        if max(chance, 1 - chance) < pair.sure or not any(_could_be(picked, s) for s in fitting):
+        needed = pair.sure if picked == asked else max(pair.sure, SURE_OF_OTHER)
+        if max(chance, 1 - chance) < needed or not any(_could_be(picked, s) for s in fitting):
             return Answer("unsure", chance)
         return Answer("asked" if picked == asked else "other", chance)
 

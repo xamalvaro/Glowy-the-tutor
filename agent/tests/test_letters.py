@@ -82,6 +82,15 @@ def test_it_says_nothing_when_it_is_not_sure(monkeypatch: pytest.MonkeyPatch) ->
         assert answer.verdict == verdict and answer.chance > 0.7
 
 
+def test_asking_her_to_try_again_needs_more_proof(monkeypatch: pytest.MonkeyPatch) -> None:
+    zero, one = np.zeros(1, np.float32), np.ones(1, np.float32)
+    pair = PairModel("s", "sh", 0.8, zero, one, np.ones((1, 1), np.float32), zero, one, 0.0)
+    model = LetterModel({frozenset(("s", "sh")): pair})
+    monkeypatch.setattr(letters, "measure", lambda *_: np.array([2.2], np.float32))  # 90% sh
+    assert model.compare([airy(one)], 24000, "sh", "s").verdict == "asked"
+    assert model.compare([airy(one)], 24000, "s", "sh").verdict == "unsure"
+
+
 @pytest.mark.parametrize(
     ("verdict", "says"),
     [

@@ -11,6 +11,11 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-23: Asking her to try again needs more proof (Alvaro's second test: 10 right, 1 wrong, 9 not sure)
+- Done: "it was the other letter" now needs 95% certainty. The one wrong answer was h heard as sh, the weakest pair on recordings too.
+- Evidence: on 8,866 recorded sounds, wrongly asking again fell from 0.82% to 0.18%. It still catches 60% of real mix-ups, down from 77%.
+- Merge danger: two-way door, `LETTER_CHECK` is still off. Live after Launch Glowy.
+
 ### 2026-12-23: The letter checker copes with real turns (Alvaro's first test: 0 right, 19 not sure)
 - Cause: it gave up whenever a turn held more than one sound, and a breath, a bump, an echo of Glowy or saying "s, s" all count as one. With any extra noise added, all 745 of our recordings came back "not sure".
 - Done: far fainter noises are dropped, her turn's first 0.4 s is skipped (his echo), noises that can't be either letter are left out, and repeats are judged together. "tuh" for t is accepted, and the networks learned from sounds with a bit of vowel after them. The trial now says which way it leaned, and logs measurements (no audio, no words) so a poor result can be explained.
