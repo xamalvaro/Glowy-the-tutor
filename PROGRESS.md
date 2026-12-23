@@ -11,6 +11,12 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-23: No wink when she flirts (Launch Glowy stopped on a safety conversation)
+- Cause: asked to be her boyfriend, Glowy said no kindly, but with a wink and "I'm flattered". The prompt gave him wink for any off-topic chat. Not caused by the letter checker.
+- Done: the prompt now asks for the gentle face there, and rules out the wink and flattered talk.
+- Not run: the live safety conversations need the real key, so Launch Glowy is the check.
+- Merge danger: two-way door.
+
 ### 2026-12-23: Asking her to try again needs more proof (Alvaro's second test: 10 right, 1 wrong, 9 not sure)
 - Done: "it was the other letter" now needs 95% certainty. The one wrong answer was h heard as sh, the weakest pair on recordings too.
 - Evidence: on 8,866 recorded sounds, wrongly asking again fell from 0.82% to 0.18%. It still catches 60% of real mix-ups, down from 77%.
