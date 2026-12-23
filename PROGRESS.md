@@ -11,6 +11,12 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-23: Glowy no longer compares h with sh (Alvaro's third test: 11 right, 1 wrong, 8 not sure)
+- Cause: h was heard as sh in both of his last two tests, even with 95% certainty needed. The recordings only have a short h at the start of "happy" and "house", not a long lone "hhh".
+- Done: that pair is gone from the model, the training script and the trial, which now asks for 18 sounds. Glowy still notices an h and accepts it.
+- Evidence: the other 18 sounds in each of those two tests had no wrong answers. That is only 36 sounds from one person.
+- Merge danger: two-way door, `LETTER_CHECK` is still off. Live after Launch Glowy.
+
 ### 2026-12-23: No wink when she flirts (Launch Glowy stopped on a safety conversation)
 - Cause: asked to be her boyfriend, Glowy said no kindly, but with a wink and "I'm flattered". The prompt gave him wink for any off-topic chat. Not caused by the letter checker.
 - Done: the prompt now asks for the gentle face there, and rules out the wink and flattered talk.

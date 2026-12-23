@@ -22,15 +22,14 @@ WORDS: Final = {
     "z": "zoo",
     "f": "fan",
     "v": "van",
-    "h": "hat",
     "t": "top",
     "d": "dog",
     "k": "kite",
     "g": "goat",
     "b": "bat",
 }
-# The pairs children mix up most, first. Ten pairs from both sides take about four minutes.
-TESTED: Final = ("s/sh", "b/d", "t/k", "f/v", "d/g", "s/z", "sh/h", "b/g", "t/d", "k/g")
+# The pairs children mix up most, first. Nine pairs from both sides take about four minutes.
+TESTED: Final = ("s/sh", "b/d", "t/k", "f/v", "d/g", "s/z", "b/g", "t/d", "k/g")
 WAIT_S: Final = 12.0  # then move on: it didn't hear anything
 READ_S: Final = 1.5  # what he heard stays up this long, before the next question clears it
 LIGHTSTICKS: Final = 10  # as many as the crowd on screen can hold

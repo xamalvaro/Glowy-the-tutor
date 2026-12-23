@@ -48,9 +48,10 @@ MIDDLE = {"a": ("cat",), "e": ("bed",), "i": ("six",), "o": ("dog", "on"), "u": 
 AIRY = {"s", "t", "k", "f", "th", "sh", "h"}
 STOPS = {"t", "k", "b", "d", "g"}
 PER_LETTER = 4500
-# What a teacher would call close, plus neighbours that children mix up.
+# What a teacher would call close, plus neighbours that children mix up. Not sh/h: it passed on
+# recordings, but a real "hhh" was taken for sh in both of the guardian's tests.
 CLOSE = (
-    "s/sh s/z s/th s/f f/th f/v sh/h b/d t/k d/g b/g t/d k/g m/n l/r w/r l/w y/l v/z "
+    "s/sh s/z s/th s/f f/th f/v b/d t/k d/g b/g t/d k/g m/n l/r w/r l/w y/l v/z "
     "a/e e/i i/u a/u a/o o/u b/v n/l m/l t/s d/n b/m"
 ).split()
 MIN_RIGHT = 0.98  # of the answers it gives, on the worse letter of the two
