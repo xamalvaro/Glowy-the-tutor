@@ -79,8 +79,8 @@ HARD_TO_TELL: Final[dict[frozenset[str], str]] = {
 }
 _WORD_NEXT: Final = (
     "{asked} and {other} are hard to tell apart on their own, so warmly accept it. Next, put a "
-    "word that starts with {asked} on the screen and have her read it: use a pair like {words}, where "
-    "the other sound makes a different word."
+    "word that starts with {asked} on the screen and have her read it: use a pair like {words}, "
+    "where the other sound makes a different word."
 )
 _LETTER: Final[dict[Verdict, str]] = {
     "asked": "It matches the {asked} you asked for.",
