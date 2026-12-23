@@ -69,6 +69,19 @@ class Heard:
     word: str = ""  # what the transcriber made of it, like "duh"
 
 
+# Glowy mixes these up himself on a lone sound, so he goes easy and lets a whole word decide. The
+# words differ only in the first sound, and both are words, so what she says shows which she read.
+HARD_TO_TELL: Final[dict[frozenset[str], str]] = {
+    frozenset(("b", "d")): "big and dig, or bad and dad",
+    frozenset(("t", "k")): "tap and cap, or tan and can",
+    frozenset(("d", "g")): "dot and got, or date and gate",
+    frozenset(("b", "g")): "bet and get, or bold and gold",
+}
+_WORD_NEXT: Final = (
+    "{asked} and {other} are hard to tell apart on their own, so warmly accept it. Next, put a "
+    "word that starts with {asked} on the screen and have her read it: use a pair like {words}, where "
+    "the other sound makes a different word."
+)
 _LETTER: Final[dict[Verdict, str]] = {
     "asked": "It matches the {asked} you asked for.",
     "other": "It sounds more like {other} than {asked}. Don't say it was wrong: make the {asked} "
@@ -83,7 +96,9 @@ def describe(heard: Heard) -> str:
     if heard.word:
         note += f' It was written down as "{heard.word}".'
     if heard.verdict:
-        note += " " + _LETTER[heard.verdict].format(asked=heard.asked, other=heard.other)
+        words = HARD_TO_TELL.get(frozenset((heard.asked, heard.other)))
+        line = _WORD_NEXT if words and heard.verdict != "asked" else _LETTER[heard.verdict]
+        note += " " + line.format(asked=heard.asked, other=heard.other, words=words)
     return note + ")"
 
 

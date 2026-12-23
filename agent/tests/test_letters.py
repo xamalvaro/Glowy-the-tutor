@@ -10,7 +10,7 @@ from livekit.agents import AgentSession, stt
 from glowy_agent import letters, tutor
 from glowy_agent.letter_trial import WORDS, LetterTrial, questions
 from glowy_agent.letters import Answer, LetterModel, PairModel, Sound, Verdict, load_model
-from glowy_agent.sounds import Heard, SoundEars, is_note
+from glowy_agent.sounds import HARD_TO_TELL, Heard, SoundEars, describe, is_note
 from glowy_agent.tools import Toolbox
 from glowy_agent.tutor import GlowyAgent
 from test_placement import Recorder, ScriptedLLM, make_sheet
@@ -110,6 +110,20 @@ def test_the_note_carries_the_verdict(
     note = heard_by(ears, SSS, {})[1][1]
     assert is_note(note) and says in note
     assert [(h.asked, h.other, h.verdict) for h in seen] == [("s", "sh", verdict)]
+
+
+def test_a_hard_pair_is_accepted_and_a_whole_word_decides() -> None:
+    for verdict in ("other", "unsure"):
+        note = describe(Heard(("short voiced",), "b", "d", verdict))
+        assert "warmly accept it" in note and "big and dig" in note
+        assert "sounds more like" not in note
+    assert "matches the b" in describe(Heard(("short voiced",), "b", "d", "asked"))
+    # A clear pair still gets one more try.
+    assert "try once more" in describe(Heard(("long airy",), "s", "sh", "other"))
+
+
+def test_every_hard_pair_is_one_the_checker_compares() -> None:
+    assert load_model().pairs.keys() >= HARD_TO_TELL.keys()
 
 
 def test_one_stray_word_is_checked_too_but_a_sentence_is_left_alone() -> None:
