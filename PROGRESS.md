@@ -11,6 +11,12 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-23: The letter checker copes with real turns (Alvaro's first test: 0 right, 19 not sure)
+- Cause: it gave up whenever a turn held more than one sound, and a breath, a bump, an echo of Glowy or saying "s, s" all count as one. With any extra noise added, all 745 of our recordings came back "not sure".
+- Done: far fainter noises are dropped, her turn's first 0.4 s is skipped (his echo), noises that can't be either letter are left out, and repeats are judged together. "tuh" for t is accepted, and the networks learned from sounds with a bit of vowel after them. The trial now says which way it leaned, and logs measurements (no audio, no words) so a poor result can be explained.
+- Evidence: the same 745 recordings with a breath, a repeat, a bump or a vowel added now give 73% to 83% right and 1% wrong. Browser run with 20 messy sounds: 18 right, 1 wrong, 1 not sure (stand-ins for the paid services).
+- Merge danger: two-way door, `LETTER_CHECK` is still off. Live after Launch Glowy.
+
 ### 2026-12-22: Glowy tells close letter sounds apart (Alvaro chose his own checker)
 - Done: `letters.py` with one small network per pair (`letters.npz`), its training script, and a letter trial on the guardian's start screen. In lessons `listen_for_sound` takes the sound and one it could be mixed up with, but letters are compared only when `LETTER_CHECK` is `on`.
 - Evidence: measured on people the networks never learned from (numbers in ADR 0009). Browser run: 20 recorded sounds from those people, played as the microphone in Chromium through the real site, a local LiveKit and the real agent with stand-ins for Deepgram, Claude and ElevenLabs: 15 right, 0 wrong, 5 not sure.

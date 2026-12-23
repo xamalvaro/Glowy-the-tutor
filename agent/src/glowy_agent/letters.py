@@ -6,6 +6,7 @@ answers when it is sure. Each pair has its own small network, trained by
 dropped as soon as it is measured.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -25,6 +26,7 @@ BANDS: Final = 26
 FFT: Final = 512
 PARTS: Final = ((0, 3), (3, 6), (6, 11))  # the start of a "b" or a "t" is what tells it apart
 NEAR_PEAK: Final = 3.5  # in natural log units, about 15 dB: the body of the sound
+STOPS: Final = frozenset({"t", "k", "b", "d", "g"})
 NO_VOICE: Final = frozenset({"s", "sh", "th", "f", "h", "t", "k"})  # th as in thumb
 
 
@@ -72,6 +74,19 @@ def measure(audio: Floats, rate: int) -> Floats:
 
 
 @dataclass(frozen=True)
+class Sound:
+    audio: Floats
+    voiced: float  # the share of it with her voice in it
+    loudest: float  # in decibels
+
+
+@dataclass(frozen=True)
+class Answer:
+    verdict: Verdict
+    chance: float  # that it was the letter Glowy asked for
+
+
+@dataclass(frozen=True)
 class PairModel:
     """Tells `first` from `second`. `sure` was set on people the network didn't learn from."""
 
@@ -85,16 +100,10 @@ class PairModel:
     out: Floats
     out_bias: float
 
-    def chance_second(self, shape: Floats) -> float:
+    def odds_second(self, shape: Floats) -> float:
+        """Above zero for the second letter, below for the first."""
         hidden = np.maximum(0, (shape - self.middle) / self.spread @ self.weights + self.bias)
-        return float(1 / (1 + np.exp(-(hidden @ self.out + self.out_bias))))
-
-    def pick(self, shape: Floats) -> str | None:
-        """The letter, or None when it isn't sure."""
-        second = self.chance_second(shape)
-        if max(second, 1 - second) < self.sure:
-            return None
-        return self.second if second > 0.5 else self.first
+        return float(hidden @ self.out + self.out_bias)
 
 
 @dataclass(frozen=True)
@@ -104,13 +113,31 @@ class LetterModel:
     def can_compare(self, asked: str, other: str) -> bool:
         return frozenset((asked, other)) in self.pairs
 
-    def compare(self, audio: Floats, rate: int, voiced: bool, asked: str, other: str) -> Verdict:
-        """`voiced` says whether her voice was in it, as `SoundMeter` heard it."""
-        picked = self.pairs[frozenset((asked, other))].pick(measure(audio, rate))
+    def compare(self, sounds: Sequence[Sound], rate: int, asked: str, other: str) -> Answer:
+        """One answer for everything she did in her turn. People repeat a sound ("s, s, s") and
+        breathe or bump the desk, so noises that can't be either letter are left out first."""
+        fitting = [s for s in sounds if _could_be(asked, s) or _could_be(other, s)]
+        if not fitting:
+            return Answer("unsure", 0.5)
+        pair = self.pairs[frozenset((asked, other))]
+        odds = [pair.odds_second(measure(s.audio, rate)) for s in fitting]
+        mean = np.average(
+            odds, weights=[len(s.audio) for s in fitting]
+        )  # a click counts for little
+        second = float(1 / (1 + np.exp(-mean)))
+        chance = second if asked == pair.second else 1 - second
+        picked = asked if chance > 0.5 else other
         # A cough or a hum is neither letter, but a network of two would still choose one.
-        if picked is None or voiced == (picked in NO_VOICE):
-            return "unsure"
-        return "asked" if picked == asked else "other"
+        if max(chance, 1 - chance) < pair.sure or not any(_could_be(picked, s) for s in fitting):
+            return Answer("unsure", chance)
+        return Answer("asked" if picked == asked else "other", chance)
+
+
+def _could_be(letter: str, sound: Sound) -> bool:
+    """By her voice alone. "tuh" for t is fine, and so is a little vowel after "sss"."""
+    if letter in STOPS:
+        return True
+    return sound.voiced < 0.8 if letter in NO_VOICE else sound.voiced > 0.2
 
 
 @cache

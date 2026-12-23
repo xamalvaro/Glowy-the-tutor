@@ -18,7 +18,7 @@ from livekit import rtc
 from livekit.agents import LanguageCode, stt, utils
 from numpy.typing import NDArray
 
-from glowy_agent.letters import Verdict, load_model
+from glowy_agent.letters import Sound, Verdict, load_model
 
 NOTE_START: Final = "(She made a sound, not a word:"
 
@@ -35,6 +35,10 @@ JOIN_S: Final = 0.08  # a dip this short is still the same sound
 LONG_S: Final = 0.25
 DONE_S: Final = 1.2  # this much quiet after a sound means she has finished
 MAX_SOUNDS: Final = 6
+# A breath or a bump of the desk is far quieter than the sound she makes on purpose.
+FAINT_DB: Final = 15.0
+# His own voice can still be ringing out of her speakers when her turn starts.
+ECHO_S: Final = 0.4
 # A voice is mostly low and a hiss mostly high. Voiced when the low side is this much louder.
 # Measured on 2,400 letter sounds cut from recorded words: right for about 93 in 100.
 VOICED_DB: Final = 6.0
@@ -61,6 +65,7 @@ class Heard:
     asked: str = ""
     other: str = ""
     verdict: Verdict | None = None
+    chance: float = 0.5  # that it was the letter asked for
     word: str = ""  # what the transcriber made of it, like "duh"
 
 
@@ -103,7 +108,7 @@ class SoundMeter:
         """Forget the sounds so far, but not how noisy the room is."""
         self.kinds: list[Kind] = []
         self.quiet_s = 0.0
-        self.audio: list[NDArray[np.float32]] = []  # each sound, until the next reset
+        self.sounds: list[Sound] = []  # with the audio, until the next reset
         self._steps: list[tuple[float, float]] = []  # loudness, and low minus high
         self._newest: list[NDArray[np.float32]] = []
 
@@ -160,8 +165,9 @@ class SoundMeter:
         length = len(tilts) * STEP_S
         if length < MIN_SOUND_S or len(self.kinds) >= MAX_SOUNDS:
             return
-        self.audio.append(np.concatenate(newest))
-        voiced = float(np.median(tilts)) >= VOICED_DB
+        share = float(np.mean(np.array(tilts) >= VOICED_DB))
+        self.sounds.append(Sound(np.concatenate(newest), share, peak))
+        voiced = share >= 0.5
         if length >= LONG_S:
             self.kinds.append("long voiced" if voiced else "long airy")
         else:
@@ -180,6 +186,7 @@ class SoundEars:
         self._waiting_for_sound = False
         self._in_turn = False  # the transcriber has heard speech start, and not yet end
         self._letters = ("", "")
+        self._turn_s = 0.0
 
     def wait_for_sound(self, asked: str = "", other: str = "") -> None:
         """Name two letters to also hear which of them it was. Only pairs the model is good at."""
@@ -225,6 +232,10 @@ class SoundEars:
     def _hear(self, frame: rtc.AudioFrame) -> stt.SpeechEvent | None:
         if not self._her_turn():
             self._meter.reset()  # his own voice from her speakers is not her answer
+            self._turn_s = 0.0
+            return None
+        self._turn_s += frame.samples_per_channel / frame.sample_rate
+        if self._turn_s <= ECHO_S:
             return None
         # Measured on every turn of hers, so the room's own noise is known before the first sound.
         self._meter.push(frame)
@@ -258,17 +269,13 @@ class SoundEars:
     def _take_text(self, word: str = "") -> str:
         meter, (asked, other) = self._meter, self._letters
         verdict: Verdict | None = None
+        chance = 0.5
         if asked and other:
-            # Several sounds in one turn ("s, s, s" or a cough) can't be pinned to one letter.
-            alone = len(meter.audio) == 1
-            verdict = (
-                load_model().compare(
-                    meter.audio[0], meter.rate, meter.kinds[0].endswith("voiced"), asked, other
-                )
-                if alone
-                else "unsure"
-            )
-        heard = Heard(tuple(meter.kinds), asked, other, verdict, word)
+            loudest = max(sound.loudest for sound in meter.sounds)
+            clear = [s for s in meter.sounds if s.loudest >= loudest - FAINT_DB]
+            answer = load_model().compare(clear, meter.rate, asked, other)
+            verdict, chance = answer.verdict, answer.chance
+        heard = Heard(tuple(meter.kinds), asked, other, verdict, chance, word)
         self._waiting_for_sound = False
         meter.reset()
         self._on_heard(heard)

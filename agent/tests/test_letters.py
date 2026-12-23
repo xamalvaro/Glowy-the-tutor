@@ -9,12 +9,12 @@ from livekit.agents import AgentSession, stt
 
 from glowy_agent import letters, tutor
 from glowy_agent.letter_trial import WORDS, LetterTrial, questions
-from glowy_agent.letters import PairModel, Verdict, load_model
+from glowy_agent.letters import Answer, LetterModel, PairModel, Sound, Verdict, load_model
 from glowy_agent.sounds import Heard, SoundEars, is_note
 from glowy_agent.tools import Toolbox
 from glowy_agent.tutor import GlowyAgent
 from test_placement import Recorder, ScriptedLLM, make_sheet
-from test_sounds import SSS, Kind, heard_by, hum, words
+from test_sounds import SSS, Kind, frames, heard_by, hiss, hum, room, words
 
 
 def hiss_at(low: float, high: float, rate: int = 24000, seconds: float = 0.6) -> letters.Floats:
@@ -26,18 +26,43 @@ def hiss_at(low: float, high: float, rate: int = 24000, seconds: float = 0.6) ->
     return np.asarray(sound / np.abs(sound).max() * 0.2, np.float32)
 
 
+def airy(audio: letters.Floats, loudest: float = -20) -> Sound:
+    return Sound(audio, 0.0, loudest)
+
+
 @pytest.mark.parametrize("rate", [16000, 24000, 48000])
 def test_the_shipped_model_knows_s_from_sh(rate: int) -> None:
     model = load_model()
-    s, sh = hiss_at(4500, 7800, rate), hiss_at(1800, 5000, rate)
-    assert model.compare(s, rate, False, "s", "sh") == "asked"
-    assert model.compare(s, rate, False, "sh", "s") == "other"
-    assert model.compare(sh, rate, False, "sh", "s") == "asked"
+    s, sh = airy(hiss_at(4500, 7800, rate)), airy(hiss_at(1800, 5000, rate))
+    assert model.compare([s], rate, "s", "sh").verdict == "asked"
+    assert model.compare([s, s, s], rate, "s", "sh").verdict == "asked"
+    assert model.compare([s], rate, "sh", "s").verdict == "other"
+    assert model.compare([sh], rate, "sh", "s").verdict == "asked"
 
 
 def test_a_sound_with_the_wrong_voice_is_never_called_a_letter() -> None:
-    humming = np.asarray(hum(0.6), np.float32)
-    assert load_model().compare(humming, 24000, True, "s", "sh") == "unsure"
+    humming = Sound(np.asarray(hum(0.6), np.float32), 1.0, -20)
+    model = load_model()
+    assert model.compare([humming], 24000, "s", "sh").verdict == "unsure"
+    s = airy(hiss_at(4500, 7800))
+    assert model.compare([humming, s], 24000, "s", "sh").verdict == "asked"
+
+
+@pytest.mark.parametrize("extra", ["breath before", "echo of Glowy", "said twice"])
+def test_other_noises_in_her_turn_do_not_hide_her_sound(extra: str) -> None:
+    """Alvaro's first test: 19 of 20 came back "not sure", because any second noise did that."""
+    s = hiss_at(4500, 7800, seconds=0.7)
+    before = {
+        "breath before": [hiss(0.4, loud=0.002), room(0.3)],
+        "echo of Glowy": [hum(0.3), room(0.6)],
+        "said twice": [s, room(0.3)],
+    }[extra]
+    quiet = room(1) if extra != "echo of Glowy" else room(0.02)
+    seen: list[Heard] = []
+    ears = SoundEars(lambda: True, seen.append)
+    ears.wait_for_sound("s", "sh")
+    heard_by(ears, frames(quiet, *before, s, room(2)), {})
+    assert [h.verdict for h in seen] == ["asked"]
 
 
 def test_only_pairs_it_is_good_at_can_be_compared() -> None:
@@ -47,11 +72,14 @@ def test_only_pairs_it_is_good_at_can_be_compared() -> None:
     assert not model.can_compare("s", "s") and not model.can_compare("", "")
 
 
-def test_it_says_nothing_when_it_is_not_sure() -> None:
+def test_it_says_nothing_when_it_is_not_sure(monkeypatch: pytest.MonkeyPatch) -> None:
     zero, one = np.zeros(1, np.float32), np.ones(1, np.float32)
     pair = PairModel("s", "sh", 0.9, zero, one, np.ones((1, 1), np.float32), zero, one, 0.0)
-    assert pair.pick(np.array([1.0], np.float32)) is None  # 73% sure
-    assert pair.pick(np.array([5.0], np.float32)) == "sh"
+    model = LetterModel({frozenset(("s", "sh")): pair})
+    for shape, verdict in ((1.0, "unsure"), (5.0, "asked")):  # 73% sure, 99% sure
+        monkeypatch.setattr(letters, "measure", lambda *_, x=shape: np.array([x], np.float32))
+        answer = model.compare([airy(one)], 24000, "sh", "s")
+        assert answer.verdict == verdict and answer.chance > 0.7
 
 
 @pytest.mark.parametrize(
@@ -65,7 +93,7 @@ def test_it_says_nothing_when_it_is_not_sure() -> None:
 def test_the_note_carries_the_verdict(
     monkeypatch: pytest.MonkeyPatch, verdict: Verdict, says: str
 ) -> None:
-    monkeypatch.setattr(letters.LetterModel, "compare", lambda *_: verdict)
+    monkeypatch.setattr(letters.LetterModel, "compare", lambda *_: Answer(verdict, 0.5))
     seen: list[Heard] = []
     ears = SoundEars(lambda: True, seen.append)
     ears.wait_for_sound("s", "sh")
@@ -153,7 +181,7 @@ def test_the_trial_asks_each_pair_from_both_sides_and_adds_up() -> None:
     first = f"{asked[0][0]} as {asked[0][1]}"
     assert trial.win() == (
         f"Right on {len(asked) - 3} of {len(asked)} sounds, wrong on 1 ({first}), "
-        "not sure on 1, heard nothing on 1."
+        "not sure on 1 (0 leaned the right way), heard nothing on 1."
     )
     shown = [m["text"] for m in recorder.sent if m["type"] == "heard"]
     assert len(shown) == len(asked) and shown[0] == asked[0][1] and shown[2] == "nothing"
