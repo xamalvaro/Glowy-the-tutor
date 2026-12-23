@@ -71,7 +71,7 @@ class LimitMonitor:
         self._last_speech = self._clock()
 
     def set_paused(self, on: bool) -> None:
-        """Pausing stops the silence timer only; the session limit keeps running."""
+        """Pausing stops the silence timer and holds the warning. The session limit runs on."""
         if on and self._paused_since is None:
             self._paused_since = self._clock()
         elif not on and self._paused_since is not None:
@@ -85,7 +85,7 @@ class LimitMonitor:
             return End(self._limit_reason)
         if self._paused_since is None and now - self._last_speech >= self._silence_s:
             return End("silence")
-        if not self._warned and elapsed >= self._warning_at_s:
+        if self._paused_since is None and not self._warned and elapsed >= self._warning_at_s:
             self._warned = True
             return Warn(minutes_left=max(1, round((self._limit_s - elapsed) / 60)))
         return None

@@ -337,7 +337,7 @@ class _FakeVoice:
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    def interrupt(self) -> None:
+    def interrupt(self, *, force: bool = False) -> None:
         self.calls.append("interrupt")
 
     def generate_reply(self, *, instructions: str) -> None:
