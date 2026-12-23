@@ -63,8 +63,8 @@ def read(path: Path) -> Floats:
     return pcm.astype(np.float32) / 32768
 
 
-def cut(letter: str, x: Floats, rng: np.random.Generator) -> Floats | None:
-    """The letter's part of a recorded word."""
+def cut(letter: str, x: Floats, rng: np.random.Generator) -> tuple[Floats, Floats] | None:
+    """The letter's part of a recorded word, and the rest of the word after it."""
     hop, size = 80, 320
     count = (len(x) - size) // hop
     if count < 90:
@@ -83,7 +83,7 @@ def cut(letter: str, x: Floats, rng: np.random.Generator) -> Floats | None:
         gaps = np.flatnonzero(np.diff(voiced) > 3)
         last = int(voiced[gaps[0]]) if len(gaps) else int(voiced[-1])
         a, b = first + (last - first) * 0.3, first + (last - first) * 0.75
-        return x[int(a) * hop : int(b) * hop] if b - a >= 10 else None
+        return (x[int(a) * hop : int(b) * hop], x[:0]) if b - a >= 10 else None
     if letter in AIRY:
         start = first
         while start > 0 and every[start - 1] > room + 6:
@@ -91,10 +91,10 @@ def cut(letter: str, x: Floats, rng: np.random.Generator) -> Floats | None:
         # Many people say "tuh" for t, so keep some of the vowel now and then.
         vowel = int(rng.uniform(0, 2400)) if letter in STOPS and rng.random() < 0.4 else 40
         a, b = start * hop, first * hop + vowel
-        return x[a:b] if 480 <= first * hop - a <= 5600 else None
+        return (x[a:b], x[b:]) if 480 <= first * hop - a <= 5600 else None
     length = int(rng.uniform(1100, 4000)) if letter in STOPS else 1120
     a = max(0, first * hop - 160)
-    return x[a : a + length]
+    return x[a : a + length], x[a + length :]
 
 
 def hold(x: Floats, seconds: float) -> Floats:
@@ -117,11 +117,14 @@ def hold(x: Floats, seconds: float) -> Floats:
 def shape(job: tuple[str, Path]) -> tuple[str, int, Floats] | None:
     letter, path = job
     rng = np.random.default_rng(zlib.crc32(f"{letter}{path.name}".encode()))
-    x = cut(letter, read(path), rng)
-    if x is None or len(x) < 480:
+    parts = cut(letter, read(path), rng)
+    if parts is None or len(parts[0]) < 480:
         return None
+    x, after = parts
     if letter not in STOPS:
-        x = hold(x, rng.uniform(0.3, 1.0))
+        # Many people say "suh" for s, so let a bit of the word's own vowel follow now and then.
+        vowel = after[: int(rng.uniform(0.06, 0.2) * RATE)] if rng.random() < 0.35 else after[:0]
+        x = np.concatenate([hold(x, rng.uniform(0.3, 1.0)), vowel])
     start = np.linspace(0, 1, int(rng.uniform(0.002, 0.004 if letter in STOPS else 0.08) * RATE))
     x = x.copy()
     x[: len(start)] *= start
@@ -139,10 +142,10 @@ def shape(job: tuple[str, Path]) -> tuple[str, int, Floats] | None:
         if suppress:
             clean.process_stream(frame)
         meter.push(frame)
-    if not meter.audio:
+    if not meter.sounds:
         return None
     group = zlib.crc32(path.name.split("_")[0].encode()) % 5
-    return letter, group, measure(max(meter.audio, key=len), RATE)
+    return letter, group, measure(max((s.audio for s in meter.sounds), key=len), RATE)
 
 
 def scores(picked: Floats, truth: Floats, sure: float) -> tuple[float, float]:
@@ -180,7 +183,7 @@ def main() -> None:
         numbers = [np.asarray(n, np.float32) for n in (middle, spread, weights, bias, out[:, 0])]
         model = PairModel(first, second, 0.5, *numbers, float(out_bias[0]))
         picked = {
-            id(rows): np.array([model.chance_second(s) for s in shapes[rows]])
+            id(rows): 1 / (1 + np.exp(-np.array([model.odds_second(s) for s in shapes[rows]])))
             for rows in (tune, final)
         }
         steps = np.arange(0.5, 0.995, 0.005)

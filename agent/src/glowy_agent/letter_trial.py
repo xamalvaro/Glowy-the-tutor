@@ -55,6 +55,7 @@ class LetterTrial:
     read_s: float = READ_S
     right: int = 0
     unsure: int = 0
+    leaned_right: int = 0  # of the unsure ones
     silent: int = 0
     mixed_up: list[str] = field(default_factory=list)
     _heard: asyncio.Queue[Heard] = field(default_factory=asyncio.Queue)
@@ -89,6 +90,12 @@ class LetterTrial:
         log.info("letter trial: %s", self.win())
 
     def _mark(self, heard: Heard) -> messages.Message:
+        # Only measurements: no audio and no words. Without them a poor result can't be explained.
+        log.info(
+            "asked %s or %s: %s, %.2f for %s, sounds: %s",
+            *(heard.asked, heard.other, heard.verdict, heard.chance, heard.asked),
+            "; ".join(heard.kinds),
+        )
         if heard.verdict == "asked":
             self.right += 1
             text = heard.asked
@@ -97,7 +104,9 @@ class LetterTrial:
             text = heard.other
         else:
             self.unsure += 1
-            text = f"not sure, {heard.asked} or {heard.other}"
+            self.leaned_right += heard.chance > 0.5
+            likely = heard.asked if heard.chance > 0.5 else heard.other
+            text = f"not sure, maybe {likely}"
         return {"type": "heard", "text": text}
 
     async def finish_saving(self) -> None:
@@ -112,7 +121,7 @@ class LetterTrial:
         if self.mixed_up:
             parts.append(f"wrong on {len(self.mixed_up)} ({', '.join(self.mixed_up)})")
         if self.unsure:
-            parts.append(f"not sure on {self.unsure}")
+            parts.append(f"not sure on {self.unsure} ({self.leaned_right} leaned the right way)")
         if self.silent:
             parts.append(f"heard nothing on {self.silent}")
         return ", ".join(parts) + "."
