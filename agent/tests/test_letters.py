@@ -69,6 +69,7 @@ def test_only_pairs_it_is_good_at_can_be_compared() -> None:
     model = load_model()
     assert model.can_compare("s", "sh") and model.can_compare("sh", "s")
     assert not model.can_compare("f", "th")  # too alike, even for people
+    assert not model.can_compare("sh", "h")  # wrong in both real tests, and nobody mixes them up
     assert not model.can_compare("s", "s") and not model.can_compare("", "")
 
 
