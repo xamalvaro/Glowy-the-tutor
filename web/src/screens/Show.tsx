@@ -37,6 +37,7 @@ const MAX_RETRIES = 8;
 export function Show() {
   const [phase, setPhase] = useState<Phase>("start");
   const [busy, setBusy] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [failure, setFailure] = useState<StartFailure | null>(null);
   const [subject, setSubject] = useState<Subject>("reading");
   const [tonight, setTonight] = useState<Tonight | null>(null);
@@ -187,6 +188,7 @@ export function Show() {
             setLost("connection");
           },
         };
+        setJoining(true); // the music fades before the room can hear it
         const conn = await connectLesson(session.grant, handlers, audioContext);
         connection.current = conn;
         releaseTab.current = markLessonOpen();
@@ -204,6 +206,7 @@ export function Show() {
       } finally {
         releaseMic(mic); // the room has its own by now
       }
+      setJoining(false);
       setBusy(false);
     },
     [closeConnection],
@@ -242,10 +245,12 @@ export function Show() {
   };
 
   if (phase === "start") {
+    const quiet = joining || state.hadSerious;
     if (tonight?.soundCheck && !planLoading) {
       return (
         <SoundCheckStart
           busy={busy}
+          quiet={quiet}
           failure={failure}
           resuming={tonight.soundCheck === "resume"}
           onStart={() => void start("reading", "stage")}
@@ -255,6 +260,7 @@ export function Show() {
     return (
       <StartScreen
         busy={busy}
+        quiet={quiet}
         failure={failure}
         plan={tonight?.plan ?? null}
         planLoading={planLoading}

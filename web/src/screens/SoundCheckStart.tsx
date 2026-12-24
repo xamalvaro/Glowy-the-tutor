@@ -1,6 +1,8 @@
 import type { StartFailure } from "@/lesson/room";
 import { GlowyView } from "@/stage/GlowyView";
 import { MotionSwitch } from "@/stage/MotionSwitch";
+import { useMusic } from "@/stage/music";
+import { MusicSwitch } from "@/stage/MusicSwitch";
 import { Rig } from "@/stage/Rig";
 import { StageSet } from "@/stage/StageSet";
 import { rememberFirstVisit } from "./FirstVisit";
@@ -18,20 +20,25 @@ export function SoundCheckStart({
   busy,
   failure,
   resuming,
+  quiet = false,
   onStart,
 }: {
   busy: boolean;
   failure: StartFailure | null;
   /** She did part of it on an earlier visit. */
   resuming: boolean;
+  /** No music: Glowy is about to talk. */
+  quiet?: boolean;
   onStart: () => void;
 }) {
+  useMusic(!quiet);
   return (
     <main className="show start soundcheck">
       <Rig />
       <header className="topbar">
         <span className="chip">Sound check</span>
         <MotionSwitch />
+        <MusicSwitch />
         <HelpButton />
       </header>
       <section className="marquee led" aria-label="Show name">

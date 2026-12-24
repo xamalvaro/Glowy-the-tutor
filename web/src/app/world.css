@@ -775,8 +775,8 @@
   animation-play-state: paused !important;
 }
 
-/* ---------- Motion switch ---------- */
-.motionswitch {
+/* ---------- Motion and Music switches ---------- */
+.topswitch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -794,7 +794,7 @@
     sans-serif;
   cursor: pointer;
 }
-.motionswitch i {
+.topswitch i {
   font-style: normal;
   font-weight: 600;
   color: var(--ink);
@@ -802,10 +802,11 @@
   border-radius: 6px;
   padding: 2px 7px;
 }
-.motionswitch[aria-checked="false"] i {
+.topswitch[aria-checked="false"] i {
   background: #e8d6df;
 }
-.topbar .motionswitch + .helpbtn {
+.topswitch + .topswitch,
+.topbar .topswitch + .helpbtn {
   margin-left: 0;
 }
 @media (max-width: 599px) {
@@ -823,7 +824,7 @@
   .topbar .timebar {
     width: 28px;
   }
-  .motionswitch {
+  .topswitch {
     flex-direction: column;
     gap: 2px;
     padding: 3px 7px;
@@ -831,7 +832,17 @@
   }
 }
 
-/* Narrow phones: the three things in the top bar still share one line. */
+/* With two switches in the bar, the chip breaks onto two lines so the help button stays up there. */
+@media (max-width: 599px) {
+  .topbar:has(.topswitch + .topswitch) .chip {
+    flex: 1 1 70px;
+    max-width: max-content;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+}
+
+/* Narrow phones: the things in the top bar still share one line. */
 @media (max-width: 399px) {
   .topbar .chip {
     font-size: 14px;
@@ -841,7 +852,7 @@
     font-size: 14px;
     padding: 10px;
   }
-  .motionswitch {
+  .topswitch {
     padding: 3px 5px;
   }
 }

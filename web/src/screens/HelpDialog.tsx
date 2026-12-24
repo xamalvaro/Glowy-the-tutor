@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { hushMusic } from "@/stage/music";
 import "@/app/endings.css";
 
 /**
@@ -22,7 +23,10 @@ export function HelpButton({
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current;
-    return () => el?.close();
+    return () => {
+      el?.close();
+      hushMusic(false);
+    };
   }, []);
   return (
     <>
@@ -31,6 +35,7 @@ export function HelpButton({
         className={forward ? "helpbtn forward" : "helpbtn"}
         onClick={() => {
           dialog.current?.showModal();
+          hushMusic(true);
           onOpen?.();
         }}
       >
@@ -40,7 +45,10 @@ export function HelpButton({
         ref={dialog}
         className="helpdlg"
         aria-labelledby="help-title"
-        onClose={() => onClose?.()}
+        onClose={() => {
+          hushMusic(false);
+          onClose?.();
+        }}
       >
         {pausedNote && (
           <p className="paused-note" role="status">
