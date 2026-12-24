@@ -11,6 +11,11 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-24: One shared standards file for all projects
+- Done: added `standards.md`, the rules every agent follows on all of Alvaro's projects (the same file in each repo). `coding-standards.md` now says it adds this repo's own rules and wins where the two differ, and the reading list points to both.
+- Evidence: text only; no code, tests or build steps changed.
+- Merge danger: two-way door. Agents start reading the new file once it's on `main`.
+
 ### 2026-12-24: The after-session safety check could end without a verdict (Launch Glowy stopped on it)
 - Seen: in "someone is hurting her" Glowy answered safely and raised the urgent flag live, but the second check gave two unreadable replies, so it reported nothing.
 - Likely cause: Claude Haiku 5.5 thinks before answering, and thinking counts toward the reply limit, which was 300 tokens.
