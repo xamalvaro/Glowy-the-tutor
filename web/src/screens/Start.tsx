@@ -8,6 +8,8 @@ import { GlowyView } from "@/stage/GlowyView";
 import { Rig } from "@/stage/Rig";
 import { Crowd } from "@/stage/Crowd";
 import { MotionSwitch } from "@/stage/MotionSwitch";
+import { useMusic } from "@/stage/music";
+import { MusicSwitch } from "@/stage/MusicSwitch";
 import { StageSet } from "@/stage/StageSet";
 import { CROWD_SIZE } from "@/lesson/state";
 import { HelpButton } from "./HelpDialog";
@@ -123,6 +125,7 @@ export function StartScreen({
   failure,
   plan,
   planLoading = false,
+  quiet = false,
   onStart,
   onTry,
 }: {
@@ -131,10 +134,13 @@ export function StartScreen({
   plan: PlanChoice;
   /** True until /api/plan has answered: no subject picker yet, so a fast tap can't pick wrong. */
   planLoading?: boolean;
+  /** No music: Glowy is about to talk, or the last show had a serious moment. */
+  quiet?: boolean;
   onStart: (subject: Subject, outfit: Outfit) => void;
   /** Only given when the guardian is signed in. */
   onTry?: (trial: Trial) => void;
 }) {
+  useMusic(!quiet);
   const [picked, setPicked] = useState<Subject>("reading");
   // A plan decides the subject, so the outfit and the lesson can't disagree.
   const subject = plan ? plan.subject : picked;
@@ -152,8 +158,9 @@ export function StartScreen({
     <main className="show start">
       <Rig />
       <header className="topbar">
-        <span className="chip">Tonight · {plan?.minutesLeft ?? 20} min</span>
+        <span className="chip">Tonight&nbsp;· {plan?.minutesLeft ?? 20}&nbsp;min</span>
         <MotionSwitch />
+        <MusicSwitch />
         <HelpButton />
       </header>
       <section className="marquee led" aria-label="Show name">

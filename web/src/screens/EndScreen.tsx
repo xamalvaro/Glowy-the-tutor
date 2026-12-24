@@ -5,6 +5,8 @@ import { Rig } from "@/stage/Rig";
 import { Crowd } from "@/stage/Crowd";
 import { Confetti, Sparkler } from "@/stage/Extras";
 import { MotionSwitch } from "@/stage/MotionSwitch";
+import { useMusic } from "@/stage/music";
+import { MusicSwitch } from "@/stage/MusicSwitch";
 import { HelpButton } from "./HelpDialog";
 import "@/app/endings.css";
 
@@ -68,6 +70,7 @@ export function EndScreen({
 }) {
   const t = gentle ? GENTLE : LINES[reason];
   const celebrate = !gentle && (reason === "done" || reason === "time" || reason === "daily_limit");
+  useMusic(celebrate);
   const shown = Math.min(lit, total);
   return (
     <main className={`show end${gentle ? " serious" : ""}${celebrate ? " cheer" : ""}`}>
@@ -76,6 +79,7 @@ export function EndScreen({
       <header className="topbar">
         <span className="chip">{t.chip}</span>
         <MotionSwitch />
+        <MusicSwitch />
         <HelpButton forward={gentle} />
       </header>
       {celebrate && (

@@ -12,6 +12,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 import path from "node:path";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 import { encode } from "next-auth/jwt";
+import { listenToMusic, musicLevel } from "./listen";
 
 test.skip(process.env.FLOW_E2E !== "1", "needs LiveKit and the fake Sheet (set FLOW_E2E=1)");
 test.describe.configure({ mode: "serial" });
@@ -202,6 +203,39 @@ test("Safari: the show starts though sound is only allowed in the tap", async ({
   const { context, page } = await learner(browser);
   await soundOnlyInATap(context);
   const glowy = await startShowWithGlowy(page, browser);
+  await glowy.close();
+  await context.close();
+});
+
+test("music: plays on the start screen, is silent once the show is on, and is back at the end", async ({
+  browser,
+}) => {
+  const { context, page } = await learner(browser);
+  await listenToMusic(page);
+  await page.goto("/");
+  await page.getByText("GLOW UP TOUR").click();
+  await expect.poll(() => musicLevel(page)).toBeGreaterThan(0.01);
+
+  const glowy = await startShowWithGlowy(page, browser, false);
+  await expect.poll(() => musicLevel(page)).toBeLessThan(0.0005);
+  await glowy.say({ type: "end", reason: "done", win: "You read chop." });
+  await expect(page.getByText("You read chop.")).toBeVisible();
+  await expect.poll(() => musicLevel(page)).toBeGreaterThan(0.01);
+  await glowy.close();
+  await context.close();
+});
+
+test("music: stays off after a show with a serious moment", async ({ browser }) => {
+  const { context, page } = await learner(browser);
+  await listenToMusic(page);
+  const glowy = await startShowWithGlowy(page, browser);
+  await glowy.say({ type: "serious", on: true });
+  await glowy.say({ type: "end", reason: "done", win: "" });
+  await page.getByRole("button", { name: "Close for now" }).click();
+  await expect(page.getByRole("button", { name: "Start the show" })).toBeVisible();
+  await page.getByText("GLOW UP TOUR").click();
+  await page.waitForTimeout(1500);
+  expect(await musicLevel(page)).toBeLessThan(0.0005);
   await glowy.close();
   await context.close();
 });

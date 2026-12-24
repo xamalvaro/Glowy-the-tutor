@@ -40,6 +40,7 @@ Use these exact words in specs, file names, functions, Sheet tabs and on screen.
 - **Live flag**: a flag raised by the tutor during a session (`flag_for_alvaro` tool).
 - **After-session check**: a Claude Haiku read of the transcript after the session ends, which raises flags the live tutor missed.
 - **Help button**: the always-visible "Need help now?" button with crisis lines.
+- **Backstage**: the music loop on the start and end screens, never during a show (ADR 0010). The **Music switch** turns it off on that device.
 
 ## Limits
 - **Session limit**: 20 minutes, with a 2-minute warning.

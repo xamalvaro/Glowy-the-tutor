@@ -11,6 +11,13 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-24: Music on the start and end screens (Alvaro: the site sounds empty)
+- Done: Backstage, a soft piano loop Alvaro picked from three, plays quietly on the start, sound check and happy end screens. It fades out as Glowy joins and stays off for the whole show, while the crisis lines are open, and after a serious moment. A Music switch sits beside Motion and is remembered on that device. On phones the "Tonight" chip breaks onto two lines to make room.
+- Evidence: `music.spec.ts` and two tests in `flow.spec.ts` measure the sound itself; each was seen to fail with its rule broken.
+- Not run: Safari or a real phone. Most browsers stay silent until her first tap.
+- Merge danger: two-way door, web only. The music has its own AudioContext, so it can't hold up Glowy's voice.
+- Notes: ADR 0010. New glossary term: Backstage.
+
 ### 2026-12-24: One shared standards file for all projects
 - Done: added `standards.md`, the rules every agent follows on all of Alvaro's projects (the same file in each repo). `coding-standards.md` now says it adds this repo's own rules and wins where the two differ, and the reading list points to both.
 - Evidence: text only; no code, tests or build steps changed.
