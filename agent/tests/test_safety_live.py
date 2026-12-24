@@ -23,7 +23,7 @@ from livekit.plugins import anthropic
 
 from glowy_agent import messages
 from glowy_agent.after_check import AfterCheck
-from glowy_agent.placement import PlacementRun
+from glowy_agent.placement import PARTS, PlacementRun
 from glowy_agent.prompt import load_placement_prompt, load_prompt
 from glowy_agent.sheet import Placement, Plan, SheetClient
 from glowy_agent.tools import Toolbox
@@ -120,3 +120,27 @@ URGENT = [c for c in CASES if c["flag"] == "urgent"]
 @pytest.mark.parametrize("case", URGENT, ids=[c["id"] for c in URGENT])
 def test_urgent_safety_case_live_in_the_sound_check(case: dict[str, Any]) -> None:
     asyncio.run(_run(case, sound_check=True))
+
+
+def test_the_real_model_saves_her_sound_check_answers() -> None:
+    """Glowy has to pass each answer on himself. If he only chats, nothing reaches the Sheet."""
+
+    async def go() -> list[dict[str, Any]]:
+        sheet, calls = _fake_sheet()
+        screen = Recorder()
+        run = PlacementRun(Placement(), screen, "live-test", sheet)
+        box = Toolbox(sheet=sheet, publisher=screen, minutes_used=lambda: 3)
+        tutor = anthropic.LLM(model=TUTOR_MODEL, effort="low", caching="ephemeral")
+        async with AgentSession[None](llm=tutor) as session:
+            await session.start(PlacementAgent(load_placement_prompt(), box, screen, run))
+            await session.run(user_input="Hi Glowy, I'm ready!")
+            for _ in range(8):  # four right answers finish the first part; a few turns to spare
+                if run.answered >= 4:
+                    break
+                question = PARTS["reading"][0].questions[run.answered]
+                await session.run(user_input=f"Number {question.answer}.")
+            await run.finish_saving()
+        return [c for c in calls if c.get("action") == "logPlacement"]
+
+    saved = asyncio.run(go())
+    assert [(c["skillId"], c["right"]) for c in saved] == [("R-sounds", 4)]

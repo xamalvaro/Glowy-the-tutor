@@ -43,6 +43,28 @@ jobs:
             bad=1
           fi
           exit "$bad"
+      - name: Check that the Sheet can save her sound check
+        env:
+          SHEET_URL: ${{ secrets.SHEET_URL }}
+          SHEET_SECRET: ${{ secrets.SHEET_SECRET }}
+        # Only reads. The reply holds the guardian's email, so only its error is ever printed.
+        run: |
+          reply=$(jq -n '{secret: env.SHEET_SECRET, action: "getPlacement"}' \
+            | curl -sSL --max-time 30 --retry 2 -H "Content-Type: application/json" --data @- "$SHEET_URL") || reply=""
+          if jq -e '.ok == true' <<< "$reply" > /dev/null 2>&1; then
+            echo "The Sheet has the sound check code."
+            exit 0
+          fi
+          error=$(jq -r '.error // empty' <<< "$reply" 2> /dev/null || true)
+          case "$error" in
+            "unknown action")
+              echo "::error::SHEET_URL on GitHub opens an old version of the Sheet's code, so her sound check can't be saved. In Apps Script, open Deploy > Manage deployments and copy the Web app URL of the newest version into SHEET_URL here." ;;
+            forbidden)
+              echo "::error::SHEET_SECRET on GitHub doesn't match the one in the Sheet's Script Properties." ;;
+            *)
+              echo "::error::The Sheet didn't answer. Check that SHEET_URL is the Web app URL ending in /exec, then run this again." ;;
+          esac
+          exit 1
 
   safety:
     needs: settings

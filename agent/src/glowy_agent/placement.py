@@ -332,11 +332,25 @@ class PlacementRun:
             await self._saving
         if self._unsaved and self.sheet is not None:
             await self._save(self.sheet)
-        if self._unsaved:
+        if self._unsaved and self.sheet is not None:
             log.error("sound check: %d finished parts were not saved", len(self._unsaved))
+            # A flag is the one other way to reach the guardian, so her work isn't lost.
+            await self.sheet.call(
+                "raiseFlag", severity="check_in", summary=self._unsaved_report(), source="live"
+            )
+
+    def _unsaved_report(self) -> str:
+        parts = "; ".join(
+            f"{b['skillId']} {b['right']} of {b['asked']}"
+            + (f" (start at {b['startSkillId']})" if "startSkillId" in b else "")
+            for b in self._unsaved
+        )
+        return f"Not a safety worry. Her sound check couldn't be saved. Her answers: {parts}."
 
     def win(self) -> str:
         """The line on the end screen."""
+        if self.sheet is None:
+            return "That was a trial run, so nothing was saved."
         if self.done:
             return "Sound check done! Now Glowy knows just where to start."
         if self.answered:

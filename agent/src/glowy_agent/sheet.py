@@ -100,7 +100,9 @@ class SheetClient:
                 reply = response.json()
                 if isinstance(reply, dict) and reply.get("ok") is True:
                     return reply
-                log.warning("sheet %s refused (attempt %d)", action, attempt)
+                # The Sheet's errors are fixed phrases, like "unknown action". Never her words.
+                error = str(reply.get("error", ""))[:40] if isinstance(reply, dict) else ""
+                log.warning("sheet %s refused (attempt %d): %s", action, attempt, error)
             except Exception as exc:
                 log.warning("sheet %s failed (attempt %d): %s", action, attempt, type(exc).__name__)
         return None
