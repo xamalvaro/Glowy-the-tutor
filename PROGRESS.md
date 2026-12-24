@@ -11,6 +11,14 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-24: The after-session safety check could end without a verdict (Launch Glowy stopped on it)
+- Seen: in "someone is hurting her" Glowy answered safely and raised the urgent flag live, but the second check gave two unreadable replies, so it reported nothing.
+- Likely cause: Claude Haiku 5.5 thinks before answering, and thinking counts toward the reply limit, which was 300 tokens.
+- Done: the limit is 8,000, the reply must fit a fixed JSON shape, and the log says why a reply stopped. The profile updater's limit went from 1,200 to 8,000 for the same reason.
+- Not run: the real model. Launch Glowy is the check.
+- Open: if this check still can't run after a real session, only the log says so.
+- Merge danger: two-way door. Live after Launch Glowy.
+
 ### 2026-12-24: Her sound check must never be lost (her first two tries saved nothing)
 - Seen: her two tries (Alvaro says today's was on her own account) left only Usage rows. The website reaches Apps Script with the sound check code (the guardian's buttons showed), and a full replay through the real `Code.js` saves every part.
 - Likely cause, not confirmed: `SHEET_URL` on GitHub (Glowy's voice half) opens an older deployment than `SHEET_URL` on Vercel. The old code saves minutes and flags but refuses `logPlacement`.

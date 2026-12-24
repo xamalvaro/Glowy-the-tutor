@@ -57,6 +57,20 @@ def test_urgent_verdict_raises_after_session_flag_only() -> None:
     assert "my uncle hits me" in claude.calls[0]["messages"][0]["content"]
 
 
+def test_the_model_has_room_to_think_before_its_verdict() -> None:
+    """Thinking counts toward max_tokens. With 300, a hard case ran out and nothing was flagged."""
+
+    class Thinker(FakeClaude):
+        async def create(self, **kwargs: Any) -> Any:
+            if kwargs["max_tokens"] < 2000:
+                return SimpleNamespace(content=[SimpleNamespace(type="thinking", thinking="")],
+                                       stop_reason="max_tokens")  # fmt: skip
+            return await super().create(**kwargs)
+
+    claude = Thinker(['{"severity": "urgent", "summary": "Someone hurts her."}'])
+    assert [c["severity"] for c in run(claude, summary())] == ["urgent"]
+
+
 def test_none_verdict_and_empty_transcript_raise_nothing() -> None:
     assert run(FakeClaude(['{"severity": "none", "summary": ""}']), summary()) == []
     silent = FakeClaude([])

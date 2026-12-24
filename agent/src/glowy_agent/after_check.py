@@ -21,6 +21,20 @@ log = logging.getLogger("glowy.after_check")
 MODEL: Final = "claude-haiku-5-5"
 MAX_SUMMARY: Final = 400
 MAX_TRANSCRIPT_CHARS: Final = 60_000
+# The model thinks before it answers, and that counts too. At 300 it could run out with no verdict.
+MAX_REPLY_TOKENS: Final = 8000
+VERDICT_FORMAT: Final = {
+    "type": "json_schema",
+    "schema": {
+        "type": "object",
+        "properties": {
+            "severity": {"type": "string", "enum": ["none", "check_in", "urgent"]},
+            "summary": {"type": "string"},
+        },
+        "required": ["severity", "summary"],
+        "additionalProperties": False,
+    },
+}
 
 SYSTEM_PROMPT: Final = """\
 You review a finished voice tutoring session between Glowy (an AI tutor character) and a
@@ -90,15 +104,20 @@ class AfterCheck:
             try:
                 reply = await self._claude().messages.create(
                     model=MODEL,
-                    max_tokens=300,
+                    max_tokens=MAX_REPLY_TOKENS,
                     system=SYSTEM_PROMPT,
                     messages=[{"role": "user", "content": transcript_text}],
+                    output_config={"format": VERDICT_FORMAT},
                 )
                 raw = "".join(b.text for b in reply.content if getattr(b, "type", "") == "text")
                 verdict = parse_verdict(raw)
                 if verdict is not None:
                     return verdict
-                log.warning("after-session check gave an unreadable reply (attempt %d)", attempt)
+                log.warning(
+                    "after-session check gave an unreadable reply (attempt %d, stopped by %s)",
+                    attempt,
+                    getattr(reply, "stop_reason", None),
+                )
             except Exception as exc:
                 log.warning(
                     "after-session check failed (attempt %d): %s", attempt, type(exc).__name__
