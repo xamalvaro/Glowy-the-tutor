@@ -53,7 +53,7 @@ Optionally, set `LEARNER_NAME` to her first name in **both** Script Properties a
    - `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
    - Optional: `LEARNER_NAME`, one first name.
 5. Open the **Actions** tab, pick **Launch Glowy** on the left, and press **Run workflow**. It takes about 10 minutes and does four things in order:
-   - checks that every setting is there;
+   - checks that every setting is there, and that Glowy's link to the Sheet opens its newest code, so her sound check can be saved;
    - checks that Glowy can speak and hear with your ElevenLabs and Deepgram keys. If one is refused, the error names the setting to fix;
    - runs the safety conversations against the real model, in a lesson and in the sound check (a few cents). If one fails, Glowy is not launched;
    - builds Glowy on LiveKit Cloud and waits until he's running.

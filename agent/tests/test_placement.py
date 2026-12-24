@@ -195,6 +195,38 @@ def test_a_sheet_hiccup_loses_no_part_and_keeps_their_order() -> None:
     assert [b["skillId"] for b in saved] == ["R-sounds", "R-cvc", "M-count-20", "M-add-10"]
 
 
+def test_when_the_sheet_cannot_save_her_answers_the_guardian_is_told_them() -> None:
+    """An old copy of the Sheet's code knows flags but not the sound check."""
+    flags: list[Any] = []
+
+    def old_sheet(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if body["action"] != "raiseFlag":
+            return httpx.Response(200, json={"ok": False, "error": "unknown action"})
+        flags.append(body)
+        return httpx.Response(200, json={"ok": True, "row": 2})
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(old_sheet))
+
+    async def go() -> None:
+        run = await open_placement(
+            "sound_check", SheetClient("https://x.test", "s", http), Recorder(), "s1"
+        )
+        assert run is not None
+        await play(run, lambda skill: skill in {"R-sounds", "M-count-20"})
+
+    asyncio.run(go())
+    [flag] = flags
+    assert flag["severity"] == "check_in"
+    assert "R-cvc 0 of 2 (start at R-cvc)" in flag["summary"]
+    assert "M-add-10 0 of 2 (start at M-add-10)" in flag["summary"]
+    assert len(flag["summary"]) <= 1000
+
+
+def test_a_trial_says_on_the_end_screen_that_nothing_was_saved() -> None:
+    assert "nothing was saved" in PlacementRun(Placement(), Recorder(), "s", None).win()
+
+
 def test_every_question_is_fair() -> None:
     for subject, parts in PARTS.items():
         for part in parts:

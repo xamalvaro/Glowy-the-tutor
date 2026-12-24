@@ -11,6 +11,13 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-24: Her sound check must never be lost (her first two tries saved nothing)
+- Seen: her two tries (Alvaro says today's was on her own account) left only Usage rows. The website reaches Apps Script with the sound check code (the guardian's buttons showed), and a full replay through the real `Code.js` saves every part.
+- Likely cause, not confirmed: `SHEET_URL` on GitHub (Glowy's voice half) opens an older deployment than `SHEET_URL` on Vercel. The old code saves minutes and flags but refuses `logPlacement`.
+- Done: Launch Glowy stops if its `SHEET_URL` doesn't know the sound check, and checks that the real model passes her answers on. If saving still fails, the guardian gets a flag with her results. A trial's end screen says nothing was saved.
+- Not run: the new launch checks, which need the real keys.
+- Merge danger: two-way door. Live after Launch Glowy.
+
 ### 2026-12-23: Pause really pauses (Alvaro: Glowy keeps going while paused)
 - Cause: the letter sounds test speaks lines that can't be interrupted, so Pause raised an error and the test asked its next questions anyway. In lessons, a reply to her last words or the 2-minute warning could also start during a pause.
 - Done: Pause now stops any line, and nothing new is said until Resume. The test asks the cut-off question again, and a pause never counts as "heard nothing". The 2-minute warning waits for Resume. End also stops a test line now; it hit the same error.
