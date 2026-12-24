@@ -4,10 +4,14 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Outfit } from "@/glowy/glowy";
 import {
   askForMic,
+  closeSound,
   connectLesson,
   loadTonight,
+  openSound,
+  releaseMic,
   requestSession,
   type LessonConnection,
+  type LessonHandlers,
   type StartFailure,
   type Tonight,
 } from "@/lesson/room";
@@ -56,6 +60,8 @@ export function Show() {
   const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const releaseTab = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
+  // Opened by the tap and kept through retries, which have no tap of their own.
+  const sound = useRef<AudioContext | null>(null);
   // The retry timer calls the latest `start` through here.
   const startAgain = useRef<
     ((s: Subject, o: Outfit, trial: Trial | undefined, attempt: number) => Promise<void>) | null
@@ -77,6 +83,7 @@ export function Show() {
       mounted.current = false;
       clearTimeout(endTimer.current);
       clearTimeout(retryTimer.current);
+      closeSound(sound.current);
       dropConnection();
     };
   }, [dropConnection]);
@@ -104,17 +111,26 @@ export function Show() {
 
   const start = useCallback(
     async (chosen: Subject, outfit: Outfit, trial?: Trial, attempt = 0) => {
+      // First, while this is still her tap: Safari allows sound only then.
+      if (attempt === 0) {
+        closeSound(sound.current);
+        sound.current = openSound();
+      }
+      const audioContext = sound.current ?? openSound();
+      const giveUp = (reason: StartFailure) => {
+        closeSound(audioContext);
+        setFailure(reason);
+        setBusy(false);
+      };
       clearTimeout(retryTimer.current);
       setBusy(true);
       setFailure(null);
       // Ask for the mic first: if she says no, nothing is booked or joined (QA1).
-      if (!(await askForMic())) {
-        setFailure("mic_blocked");
-        setBusy(false);
-        return;
-      }
+      const mic = await askForMic();
+      if (!mic) return giveUp("mic_blocked");
       const session = await requestSession(chosen, outfit, trial);
       if (!session.ok) {
+        releaseMic(mic);
         let reason = session.reason;
         if (reason === "session_open" && !lessonOpenInAnotherTab()) {
           // Her last show is still packing up. Say so, and try again by itself (QA6).
@@ -127,13 +143,11 @@ export function Show() {
             return; // stay busy while we wait
           }
         }
-        setFailure(reason);
-        setBusy(false);
-        return;
+        return giveUp(reason);
       }
       try {
         finished.current = false;
-        const conn = await connectLesson(session.grant, {
+        const handlers: LessonHandlers = {
           onMessage: (message) => {
             if (message.type === "end") {
               finished.current = true;
@@ -172,7 +186,8 @@ export function Show() {
             closeConnection();
             setLost("connection");
           },
-        });
+        };
+        const conn = await connectLesson(session.grant, handlers, audioContext);
         connection.current = conn;
         releaseTab.current = markLessonOpen();
         setLink(conn);
@@ -186,6 +201,8 @@ export function Show() {
         setFailure(
           name === "NotAllowedError" || name === "NotFoundError" ? "mic_blocked" : "network",
         );
+      } finally {
+        releaseMic(mic); // the room has its own by now
       }
       setBusy(false);
     },

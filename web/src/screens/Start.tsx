@@ -90,12 +90,18 @@ function RadioGroup({
   );
 }
 
-/** Plain steps for allowing the microphone in Chrome, shown under the mic_blocked line. */
-export const MIC_STEPS = [
-  "Tap the lock icon next to the address.",
-  "Tap Permissions, then switch Microphone on.",
-  "Come back here and tap Start the show.",
-];
+/** Plain steps for allowing the microphone, shown under the mic_blocked line (so never on the server). */
+export function micSteps(): string[] {
+  const safari = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(
+    navigator.userAgent,
+  );
+  return safari
+    ? [
+        "Click Safari at the top of the screen, then Settings for this website.",
+        "Next to Microphone, pick Allow.",
+      ]
+    : ["Tap the lock icon next to the address.", "Tap Permissions, then switch Microphone on."];
+}
 
 export const FAILURE_TEXT: Record<StartFailure, string> = {
   not_signed_in: "Please sign in again, then start the show.",
@@ -103,7 +109,7 @@ export const FAILURE_TEXT: Record<StartFailure, string> = {
   daily_limit: "You've had lots of show time today. Glowy will be back tomorrow!",
   monthly_cap: "The show is taking a little break this month. Ask Alvaro about it.",
   session_open: "A show is already on in another tab. Close it, wait a minute, and try again.",
-  mic_blocked: "Glowy can't hear you yet. Let's turn your microphone on in Chrome:",
+  mic_blocked: "Glowy can't hear you yet. Let's turn your microphone on:",
   packing_up: "Glowy is packing up, try again in a minute",
   backstage: "Something's wrong backstage. Alvaro's been told",
   network: "The show can't connect right now. Check the internet and try again.",
@@ -201,7 +207,7 @@ export function StartScreen({
           className="btn go"
           disabled={busy || planLoading}
           onClick={() => {
-            // First time on this device: explain turns and the mic before Chrome asks.
+            // First time on this device: explain turns and the mic before the browser asks.
             if (firstVisitSeen()) onStart(subject, outfit);
             else setExplaining(true);
           }}
@@ -212,9 +218,10 @@ export function StartScreen({
           {failure ? FAILURE_TEXT[failure] : ""}
           {failure === "mic_blocked" ? (
             <ol className="micsteps">
-              {MIC_STEPS.map((step) => (
+              {micSteps().map((step) => (
                 <li key={step}>{step}</li>
               ))}
+              <li>Come back here and tap Start the show.</li>
             </ol>
           ) : null}
         </div>

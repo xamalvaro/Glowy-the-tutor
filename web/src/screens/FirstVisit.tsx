@@ -19,7 +19,7 @@ export function rememberFirstVisit(): void {
   }
 }
 
-/** The one-time ticket that explains turns and the microphone before Chrome asks (R2-2). */
+/** The one-time ticket that explains turns and the microphone before the browser asks (R2-2). */
 export function FirstVisit({ busy, onGo }: { busy: boolean; onGo: () => void }) {
   return (
     <section className="ticket firstvisit" aria-labelledby="firstvisit-title">
@@ -45,7 +45,7 @@ export function FirstVisit({ busy, onGo }: { busy: boolean; onGo: () => void }) 
           <span>Say it again, or Pause any time.</span>
         </li>
       </ul>
-      <p className="micnote">Chrome will ask to use your microphone. Tap Allow.</p>
+      <p className="micnote">Your browser will ask to use your microphone. Tap Allow.</p>
       <button
         type="button"
         className="btn go"

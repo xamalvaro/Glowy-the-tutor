@@ -179,6 +179,33 @@ test("mic blocked: never books or joins, and says how to allow it", async ({ bro
   await context.close();
 });
 
+/** Safari's sound rule: outside the tap itself, `resume()` never settles. */
+async function soundOnlyInATap(context: BrowserContext) {
+  await context.addInitScript(() => {
+    let tapping = false;
+    window.addEventListener(
+      "click",
+      () => {
+        tapping = true;
+        setTimeout(() => (tapping = false), 0);
+      },
+      true,
+    );
+    const resume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function () {
+      return tapping ? resume.call(this) : new Promise<void>(() => undefined);
+    };
+  });
+}
+
+test("Safari: the show starts though sound is only allowed in the tap", async ({ browser }) => {
+  const { context, page } = await learner(browser);
+  await soundOnlyInATap(context);
+  const glowy = await startShowWithGlowy(page, browser);
+  await glowy.close();
+  await context.close();
+});
+
 test("Glowy never arrives: the listening state stops with a plain message", async ({ browser }) => {
   test.setTimeout(60_000);
   const { context, page } = await learner(browser);
