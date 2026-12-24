@@ -161,7 +161,7 @@ class ProfileUpdater:
             try:
                 reply = await self._claude().messages.create(
                     model=self._model,
-                    max_tokens=1200,
+                    max_tokens=8000,  # thinking counts toward this too
                     system=SYSTEM_PROMPT,
                     messages=[{"role": "user", "content": request}],
                     output_config={"effort": "low"},
