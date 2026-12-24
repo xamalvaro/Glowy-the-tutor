@@ -158,7 +158,7 @@ export function StartScreen({
     <main className="show start">
       <Rig />
       <header className="topbar">
-        <span className="chip">Tonight · {plan?.minutesLeft ?? 20} min</span>
+        <span className="chip">Tonight&nbsp;· {plan?.minutesLeft ?? 20}&nbsp;min</span>
         <MotionSwitch />
         <MusicSwitch />
         <HelpButton />
