@@ -1,6 +1,6 @@
 # Glowy voice tutor
 
-A private voice tutor for one learner, led by Glowy. Read these first: `PROGRESS.md`, `GLOSSARY.md`, `docs/spec.md`, `docs/contracts.md`, `coding-standards.md`, `docs/adr/`.
+A private voice tutor for one learner, led by Glowy. Read these first: `PROGRESS.md`, `GLOSSARY.md`, `docs/spec.md`, `docs/contracts.md`, `standards.md`, `coding-standards.md`, `docs/adr/`.
 
 | Folder | What | Checks (run inside the folder) |
 |---|---|---|

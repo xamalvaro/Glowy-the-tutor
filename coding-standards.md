@@ -1,5 +1,7 @@
 # Coding standards
 
+The rules shared by all of Alvaro's projects are in `standards.md`. This file adds the rules for this repo, and wins where the two differ.
+
 Alvaro owns this file. Read it, change it, and agents follow it.
 
 ## Everywhere
