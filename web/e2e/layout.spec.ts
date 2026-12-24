@@ -71,7 +71,7 @@ test.describe("first visit", () => {
     await page.getByRole("button", { name: "Start the show" }).click();
     await expect(page.getByRole("heading", { name: "How the show works" })).toBeVisible();
     await expect(
-      page.getByText("Chrome will ask to use your microphone. Tap Allow."),
+      page.getByText("Your browser will ask to use your microphone. Tap Allow."),
     ).toBeVisible();
     await page.getByRole("button", { name: "Got it, start the show" }).click();
     await page.reload();

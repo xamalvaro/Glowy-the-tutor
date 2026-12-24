@@ -94,7 +94,7 @@ test("sound check on a small phone: the button covers none of the words", async 
   for (const screen of ["soundcheck", "soundcheck-resume"]) {
     await page.goto(`/preview?screen=${screen}`);
     const go = await page.getByRole("button", { name: "Let's go" }).boundingBox();
-    const note = await page.getByText("Chrome will ask to use your microphone").boundingBox();
+    const note = await page.getByText("Your browser will ask to use your microphone").boundingBox();
     if (!go || !note) throw new Error("missing");
     expect(note.y + note.height).toBeLessThanOrEqual(go.y);
     expect(go.y + go.height).toBeLessThanOrEqual(740);

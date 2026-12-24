@@ -30,18 +30,37 @@ export type StartFailure =
   | "backstage"
   | "network";
 
+/** Joining may take this long before we say it didn't work, so she is never left waiting. */
+const JOIN_TIMEOUT_MS = 30_000;
+
 /**
- * Ask for the microphone before anything is booked or joined (QA1). The stream is let go at
- * once; the room asks for it again, and the browser remembers the answer.
+ * Turn sound on. Call it straight from the tap, before any `await`: Safari only allows it there,
+ * and later `resume()` never settles, so nothing may wait for it.
  */
-export async function askForMic(): Promise<boolean> {
+export function openSound(): AudioContext {
+  const context = new AudioContext();
+  void context.resume().catch(() => undefined);
+  return context;
+}
+
+export function closeSound(context: AudioContext | null): void {
+  if (context && context.state !== "closed") void context.close().catch(() => undefined);
+}
+
+/**
+ * Ask for the microphone before anything is booked or joined (QA1). Null means she said no.
+ * Keep it on until the room has its own: Safari may ask again, or mute Glowy, without a live mic.
+ */
+export async function askForMic(): Promise<MediaStream | null> {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    for (const track of stream.getTracks()) track.stop();
-    return true;
+    return await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function releaseMic(stream: MediaStream): void {
+  for (const track of stream.getTracks()) track.stop();
 }
 
 /** Ask the server for a session and a LiveKit token. Reasons follow POST /api/session. */
@@ -55,6 +74,7 @@ export async function requestSession(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ subject, outfit, trial }),
+      signal: AbortSignal.timeout(JOIN_TIMEOUT_MS),
     });
     const body: unknown = await res.json().catch(() => null);
     if (res.ok && isGrant(body)) return { ok: true, grant: body };
@@ -115,14 +135,14 @@ export type LessonHandlers = {
 
 /**
  * Join the room, publish the mic, play Glowy's voice and report his loudness.
- * Must be called from a tap, so the browser lets the audio play.
+ * `audioContext` comes from `openSound`, and is closed when the lesson disconnects.
  */
 export async function connectLesson(
   grant: SessionGrant,
   handlers: LessonHandlers,
+  audioContext: AudioContext,
 ): Promise<LessonConnection> {
   const room = new Room({ adaptiveStream: false, dynacast: false });
-  const audioContext = new AudioContext();
   let frame = 0;
   let level = 0;
   let stopped = false;
@@ -194,22 +214,39 @@ export async function connectLesson(
     if (!stopped) handlers.onDisconnected();
   });
 
+  // If the browser still holds the sound back, her next tap lets it through.
+  const unblockSound = () => {
+    if (audioContext.state !== "running") void audioContext.resume().catch(() => undefined);
+    if (!room.canPlaybackAudio) void room.startAudio().catch(() => undefined);
+  };
+  document.addEventListener("click", unblockSound);
+
+  let joinTimer: ReturnType<typeof setTimeout> | undefined;
   const disconnect = () => {
     stopped = true;
+    clearTimeout(joinTimer);
+    document.removeEventListener("click", unblockSound);
     watch.stop();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(micFrame);
     for (const el of elements) el.remove();
-    void audioContext.close().catch(() => undefined);
+    closeSound(audioContext);
     void room.disconnect();
   };
 
-  try {
-    await audioContext.resume();
+  const join = async () => {
     await room.connect(grant.url, grant.token);
     watch.present(room.remoteParticipants.size);
-    await room.startAudio();
     await room.localParticipant.setMicrophoneEnabled(true);
+  };
+  const tooSlow = new Promise<never>((_resolve, reject) => {
+    joinTimer = setTimeout(() => reject(new Error("joining took too long")), JOIN_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([join(), tooSlow]);
+    clearTimeout(joinTimer);
+    // Not waited for: blocked sound must not keep her on the start screen.
+    void room.startAudio().catch(() => undefined);
   } catch (error) {
     // A half-joined room would stay open and block the next try (QA1).
     disconnect();

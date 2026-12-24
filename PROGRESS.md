@@ -11,6 +11,13 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-24: Safari no longer sticks on "Getting ready…" (Alvaro's sister's MacBook)
+- Cause: Safari allows sound only right in the tap. We turned it on after the microphone and the Sheet had answered, and waited for it. In Safari that wait never ends. Chrome is more relaxed, so it worked there.
+- Done: sound is turned on in the tap and nothing waits for it. The microphone stays on until the show has its own. Joining gives up after 30 s with a message. If sound is still blocked, her next tap lets it through. Microphone help has Safari's own steps, and no longer says Chrome.
+- Evidence: in WebKitGTK (Safari's engine) with a Sheet that takes 3 s, the old site stays on "Getting ready…" and the new one goes on. A new test in `flow.spec.ts` copies Safari's rule in Chromium; the old code fails it.
+- Not run: Safari itself on a Mac. That WebKit has no WebRTC, so a whole show in it is untested.
+- Merge danger: two-way door, web only.
+
 ### 2026-12-23: Pause really pauses (Alvaro: Glowy keeps going while paused)
 - Cause: the letter sounds test speaks lines that can't be interrupted, so Pause raised an error and the test asked its next questions anyway. In lessons, a reply to her last words or the 2-minute warning could also start during a pause.
 - Done: Pause now stops any line, and nothing new is said until Resume. The test asks the cut-off question again, and a pause never counts as "heard nothing". The 2-minute warning waits for Resume. End also stops a test line now; it hit the same error.
