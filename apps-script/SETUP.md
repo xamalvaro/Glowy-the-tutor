@@ -50,7 +50,7 @@ In the Apps Script editor pick `setUpSheet` in the dropdown and press Run (appro
 - turns `Flags` column E (`handled`) into a checkbox. **When you have dealt with a flag, tick the checkbox in column E.** Unticked urgent rows show in red;
 - sets plain text on the date columns, on the Results score columns (C and D) and on the Attempts `item` column, so "7/8" is never turned into a date;
 - freezes the header row on every tab;
-- adds a **Start here** tab with the three weekly steps.
+- adds a **Start here** tab with the three weekly steps and how to change her plan.
 
 New flags are written with a Pacific time like `2026-12-20 5:00 PM` into the first empty row, so they stay near the top even when column E is full of checkboxes. Run it again after you paste new code.
 
