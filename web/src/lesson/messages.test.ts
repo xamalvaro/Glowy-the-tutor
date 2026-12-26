@@ -17,6 +17,12 @@ describe("parseAgentMessage", () => {
     }
   });
 
+  it("accepts the subject Glowy really teaches, and nothing but reading or math", () => {
+    const night = (subject: string) => parseAgentMessage(bytes({ type: "night", subject }));
+    expect(night("math")).toEqual({ type: "night", subject: "math" });
+    expect(night("cooking")).toBeNull();
+  });
+
   it("drops anything that is not a valid message instead of throwing", () => {
     expect(parseAgentMessage(bytes("not json"))).toBeNull();
     expect(parseAgentMessage(bytes({ type: "face", face: "angry" }))).toBeNull();

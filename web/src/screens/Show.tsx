@@ -16,6 +16,7 @@ import {
   type Tonight,
 } from "@/lesson/room";
 import { crowdSize, initialLesson, lessonReducer, litSticks } from "@/lesson/state";
+import { isDoneToday, markDoneToday } from "@/lesson/doneToday";
 import { hearsHer, mouthScale } from "@/lesson/mouth";
 import { lessonOpenInAnotherTab, markLessonOpen } from "@/lesson/otherTab";
 import type { Trial } from "@/session/token";
@@ -32,6 +33,8 @@ const END_WAIT_MS = 5000;
 /** "Glowy is packing up": try again by itself this often, and this many times (QA6). */
 const RETRY_MS = 10_000;
 const MAX_RETRIES = 8;
+/** Glowy leaving this soon after the signal dropped is the connection's fault, not his. */
+const DROP_BLAME_MS = 60_000;
 
 /** Start screen, then the live lesson, then the end screen. */
 export function Show() {
@@ -54,6 +57,11 @@ export function Show() {
   const micRef = useRef<HTMLDivElement>(null);
   const hearingRef = useRef(false);
   const [hearing, setHearing] = useState(false);
+  const [signalLost, setSignalLost] = useState(false);
+  const droppedAt = useRef(-Infinity);
+  const [doneToday, setDoneToday] = useState(false);
+  // A lesson, not the sound check or the guardian trying something: only that finishes her day.
+  const isLesson = useRef(false);
 
   // True once the show is over for any reason, so a hang-up after it is not "lost".
   const finished = useRef(false);
@@ -95,6 +103,7 @@ export function Show() {
     void loadTonight().then((found) => {
       if (!mounted.current) return;
       setTonight(found);
+      setDoneToday(isDoneToday());
       setPlanLoading(false);
     });
   }, []);
@@ -103,6 +112,7 @@ export function Show() {
     void loadTonight().then((found) => {
       if (!live) return;
       setTonight(found);
+      setDoneToday(isDoneToday());
       setPlanLoading(false);
     });
     return () => {
@@ -133,7 +143,7 @@ export function Show() {
       if (!session.ok) {
         releaseMic(mic);
         let reason = session.reason;
-        if (reason === "session_open" && !lessonOpenInAnotherTab()) {
+        if (reason === "session_open" && !(await lessonOpenInAnotherTab())) {
           // Her last show is still packing up. Say so, and try again by itself (QA6).
           reason = "packing_up";
           if (attempt < MAX_RETRIES) {
@@ -143,11 +153,14 @@ export function Show() {
             }, RETRY_MS);
             return; // stay busy while we wait
           }
+          reason = "still_packing";
         }
         return giveUp(reason);
       }
       try {
         finished.current = false;
+        droppedAt.current = -Infinity;
+        setSignalLost(false);
         const handlers: LessonHandlers = {
           onMessage: (message) => {
             if (message.type === "end") {
@@ -160,7 +173,12 @@ export function Show() {
             if (finished.current) return;
             finished.current = true;
             closeConnection();
-            setLost("no_glowy");
+            const dropped = Date.now() - droppedAt.current < DROP_BLAME_MS;
+            setLost(dropped ? "connection" : "no_glowy");
+          },
+          onSignal: (ok) => {
+            droppedAt.current = Date.now();
+            setSignalLost(!ok);
           },
           onThinking: setThinking,
           onMicLevel: (level) => {
@@ -196,6 +214,7 @@ export function Show() {
         setLost(null);
         setSubject(chosen);
         setSoundCheck(session.grant.soundCheck === true);
+        isLesson.current = !trial && session.grant.soundCheck !== true;
         dispatch({ type: "reset", outfit });
         setPhase("lesson");
       } catch (error) {
@@ -218,8 +237,10 @@ export function Show() {
       finished.current = true;
       clearTimeout(endTimer.current);
       dropConnection();
+      const full = state.end.reason !== "silence" && state.end.reason !== "guardian";
+      if (isLesson.current && full && state.right > 0) markDoneToday();
     }
-  }, [state.end, dropConnection]);
+  }, [state.end, state.right, dropConnection]);
 
   useEffect(() => {
     startAgain.current = start;
@@ -264,6 +285,7 @@ export function Show() {
         failure={failure}
         plan={tonight?.plan ?? null}
         planLoading={planLoading}
+        doneToday={doneToday}
         onStart={(chosen, outfit) => void start(chosen, outfit)}
         onTry={tonight?.guardian ? (trial) => void start("reading", "stage", trial) : undefined}
       />
@@ -278,6 +300,7 @@ export function Show() {
         win={state.end.win}
         lit={litSticks(state.right, state.total)}
         total={total}
+        soundCheck={soundCheck}
         gentle={state.hadSerious}
         onDone={backToStart}
       />
@@ -293,7 +316,8 @@ export function Show() {
       thinking={thinking}
       hearing={hearing}
       micRef={micRef}
-      night={subject}
+      signalLost={signalLost}
+      night={state.night ?? subject}
       title={soundCheck ? "Sound check" : undefined}
       cheers={!soundCheck}
       onLeave={leave}

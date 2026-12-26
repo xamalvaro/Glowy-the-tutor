@@ -63,6 +63,8 @@ export const agentMessage = z.discriminatedUnion("type", [
     right: z.number().int().min(0),
     total: z.number().int().min(0),
   }),
+  /** What Glowy really teaches, when it isn't the subject on her ticket. */
+  z.object({ type: z.literal("night"), subject: z.enum(["reading", "math"]) }),
   z.object({ type: z.literal("warning"), minutesLeft: z.number() }),
   z.object({ type: z.literal("serious"), on: z.boolean() }),
   z.object({ type: z.literal("end"), reason: endReason, win: text }),

@@ -29,7 +29,7 @@ function WordCard({ card }: { card: Extract<ScreenCard, { kind: "word" }> }) {
   const parts = card.sounds.length > 0 ? card.sounds : [card.text];
   return (
     <div className="card">
-      <div className="card-label">Tap your fingers for each sound</div>
+      <div className="card-label">Say each sound</div>
       <div className="letters" role="img" aria-label={`The word ${card.text}`}>
         {parts.map((s, i) => (
           <span key={i} className={i < card.lit ? "on" : "off"}>
@@ -77,22 +77,22 @@ function NumberLineCard({ card }: { card: Extract<ScreenCard, { kind: "numberLin
         {g.pending && (
           <g>
             <path
-              d={`M${g.pending.x1} 86 Q${(g.pending.x1 + g.pending.x2) / 2} 22 ${g.pending.x2} 86`}
+              d={`M${g.pending.x1} 86 Q${g.pending.x1} 34 ${(g.pending.x1 + g.pending.x2) / 2} 34`}
               stroke="#7a6a5c"
               strokeWidth="5"
               strokeDasharray="10 8"
               fill="none"
             />
             <text
-              x={(g.pending.x1 + g.pending.x2) / 2}
-              y="42"
+              x={g.pending.x2}
+              y="44"
               textAnchor="middle"
               fontFamily="var(--font-display)"
               fontWeight="600"
               fontSize="30"
               fill="#7a6a5c"
             >
-              +?
+              {g.pending.label}
             </text>
           </g>
         )}
@@ -114,7 +114,7 @@ function NumberLineCard({ card }: { card: Extract<ScreenCard, { kind: "numberLin
                 textAnchor="middle"
                 fontFamily="var(--font-body)"
                 fontWeight="700"
-                fontSize={t.mark ? 42 : 34}
+                fontSize={t.mark ? g.markSize : 34}
                 fill="#22141c"
               >
                 {t.value}
