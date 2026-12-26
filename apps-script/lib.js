@@ -5,6 +5,7 @@ var TIME_ZONE = "America/Los_Angeles";
 var SEVERITIES = ["urgent", "check_in"];
 var SOURCES = ["live", "after_session"];
 var DECISIONS = ["advance", "repeat", "step back"];
+var SUBJECTS = ["reading", "math"];
 var MOODS = ["easy", "ok", "frustrated"];
 var SESSION_ID = /^[A-Za-z0-9-]{1,100}$/;
 var END_REASONS = ["done", "time", "silence", "daily_limit", "guardian"];
@@ -23,6 +24,10 @@ var MAX_NOTE_CHARS = 140;
 var RENDER_LIMIT = 1500;
 var ENGAGEMENT_FIELDS = ["learnerTalkSec", "glowyTalkSec", "offTopic", "frustrated", "tired", "breakthroughs"];
 var MIN_FOCUS_ATTEMPTS = 5;
+// A lesson uses up its subject's turn with this many answers, or this many minutes. A dropped one doesn't.
+var TURN_ATTEMPTS = 5;
+var TURN_MINUTES = 10;
+var RECENT_SCORES = 3;
 var USAGE_CENTS_PER_HOUR = 195;
 var STEP_BACK_TEXT = { math: "back to objects or pictures", reading: "back to the last solid pattern" };
 
@@ -111,6 +116,8 @@ function validateRequest(body) {
   var err = function (m) { return { ok: false, error: m }; };
   switch (a) {
     case "getPlan":
+      // The subject on her ticket, so Glowy teaches what the screen says. Optional, and anything else is ignored.
+      return { ok: true, value: SUBJECTS.indexOf(body.subject) >= 0 ? { subject: body.subject } : {} };
     case "getUsage":
     case "getProfile":
     case "getPlacement":
@@ -247,32 +254,43 @@ function otherSubjectIndex(planRows, skillRows, newest) {
 
 /**
  * Index of the Plan row for the next lesson, or -1. Normally the newest usable row. After placement there is an auto row
- * for reading and one for math, so lessons take turns: the subject she didn't do last (reading first).
+ * for reading and one for math, so lessons take turns: the subject she didn't do last (reading first). `subject` is
+ * the one already on her ticket, which wins over the turn.
  */
-function todaysPlanIndex(planRows, skillRows, sessionRows) {
+function todaysPlanIndex(planRows, skillRows, sessionRows, subject) {
   var newest = lastValidPlanIndex(planRows, skillRows);
   var other = otherSubjectIndex(planRows, skillRows, newest);
   if (other < 0) return newest;
-  var done = parseSessions(sessionRows);
+  var newestSubject = subjectOf(String(planRows[newest][1]).trim());
+  if (subject) return newestSubject === subject ? newest : other;
+  var done = parseSessions(sessionRows).filter(function (s) { return s.attempts >= TURN_ATTEMPTS || s.minutes >= TURN_MINUTES; });
   var lastSubject = done.length ? subjectOf(done[done.length - 1].skillId) : "math";
-  return subjectOf(String(planRows[newest][1]).trim()) === lastSubject ? other : newest;
+  return newestSubject === lastSubject ? other : newest;
+}
+
+/** What Glowy may know about before tonight: days since her last lesson (null if none), and this skill's latest scores, oldest first. */
+function planHistory(skillId, sessionRows, resultRows, today) {
+  var dates = parseSessions(sessionRows).map(function (s) { return s.date; }).sort();
+  var last = dates.pop();
+  var days = last ? Math.round((Date.parse(today) - Date.parse(last)) / 86400000) : null;
+  var scores = parseResults(resultRows).filter(function (r) { return r.skillId === skillId; }).slice(-RECENT_SCORES);
+  return { daysSinceLesson: days, recentScores: scores.map(function (r) { return r.right + " of " + r.total; }) };
 }
 
 /** Today's Plan: the Plan row for the next lesson (a typo in a newer row is skipped, S10), joined with the Skills tab for the focus skill's name. */
-function buildPlan(planRows, skillRows, sessionRows) {
-  var at = sessionRows ? todaysPlanIndex(planRows, skillRows, sessionRows) : lastValidPlanIndex(planRows, skillRows);
+function buildPlan(planRows, skillRows, sessionRows, subject) {
+  var at = sessionRows ? todaysPlanIndex(planRows, skillRows, sessionRows, subject) : lastValidPlanIndex(planRows, skillRows);
   if (at < 0) return null;
   var row = planRows[at];
   var focusSkillId = String(row[1]).trim();
   var skill = skillRows.filter(function (s) { return String(s[0]).trim() === focusSkillId; })[0];
-  var subject = subjectOf(focusSkillId);
   var weekOf = row[0] instanceof Date ? pacificDate(row[0]) : String(row[0]).slice(0, 10);
   var decision = String(row[2]).trim().toLowerCase();
   return {
     weekOf: weekOf,
     focusSkillId: focusSkillId,
     focusSkillName: String(skill[1]),
-    subject: subject,
+    subject: subjectOf(focusSkillId),
     decision: decision,
     activities: String(row[3]),
     winsToMention: String(row[4]),
@@ -1007,6 +1025,20 @@ function planReason(plan, sessions) {
   return "Last lesson was " + last.firstTryPct + "% first try; one more strong day to move on.";
 }
 
+/**
+ * One line per skill practised this week whose last three scores only went down, like
+ * "Add within 20 is getting harder: 7 of 8, 6 of 8, 4 of 8." Sooner and plainer than the stuck alert.
+ */
+function slippingLines(results, skills, inWeek) {
+  return groupBy(results, function (r) { return r.skillId; }).map(function (g) {
+    var last = g.items.slice(-RECENT_SCORES);
+    var share = last.map(function (r) { return r.right / r.total; });
+    if (last.length < RECENT_SCORES || !inWeek(last[last.length - 1].date)) return "";
+    if (!(share[1] < share[0] && share[2] < share[1])) return "";
+    return skillName(skills, g.key) + " is getting harder: " + last.map(function (r) { return r.right + " of " + r.total; }).join(", ") + ".";
+  }).filter(function (line) { return line !== ""; });
+}
+
 /** Chart specs for the email: {id, title, kind, labels, series: [{name, values}], note}. Charts with too little data are left out. */
 function digestCharts(attempts, results, plans, skills, today) {
   var charts = [];
@@ -1186,11 +1218,13 @@ function buildPlacementEmail(subject, startSkillId, placementRows, skillRows) {
   };
 }
 
-/** The "Start here" tab: a title and three steps, as rows of one column. */
+/** The "Start here" tab: a title, three steps and what they mean, as rows of one column. */
 function startHereRows() {
   return [
     ["Start here"],
-    ["1. On her first visit, Glowy runs a short sound check and writes her first plan. To change what she works on, add a row to the Plan tab: pick the focus skill and the decision from the dropdowns. Your row wins."],
+    ["1. On her first visit, Glowy runs a short sound check and writes her first plan. After that he updates it himself. You only add a row when you want something else."],
+    ["To change what she works on, add a row at the bottom of the Plan tab. Pick the focus skill: the Skills tab says what each code means (M- is math, R- is reading). Then pick the decision: advance means a new skill, repeat means more of the same, step back means go gentler."],
+    ["Glowy also reads the activities column, so you can ask in your own words, like \"only subtraction this week\". Your row counts from her next lesson. To check it, open Glowy's website: the ticket says \"Tonight:\" and the skill you picked."],
     ["2. When Glowy emails you a flag, open the Flags tab, read it, and tick the handled box. Unhandled urgent flags show in red."],
     ["3. On Monday at 7 AM Pacific you get the weekly email about the week that just ended. Its \"Needs you this week\" box at the top says what to do."],
     ["Everything else (Results, Usage, Attempts, Sessions, Metrics) is filled in by Glowy. You can leave it alone."],
@@ -1244,6 +1278,7 @@ function buildDigest(raw, today, opts) {
     var otherFocus = otherAt < 0 ? "" : " In turn with " + skillName(raw.skills, String(raw.plans[otherAt][1]).trim()) + ".";
     next = { name: skillName(raw.skills, cur.focus), decision: cur.decision, activities: cur.activities, why: planReason(cur, sessions) + otherFocus, review: cur.review.map(function (id) { return skillName(raw.skills, id); }) };
   }
+  var slipping = slippingLines(results, raw.skills, inWeek);
   var verbs = { advance: "moved on to", repeat: "kept", "step back": "stepped back on" };
   var changes = plans.filter(function (p) { return inWeek(p.weekOf); }).slice(-3).map(function (p) { return (p.source === "auto" ? "Glowy " : "You ") + verbs[p.decision] + " " + skillName(raw.skills, p.focus) + "."; });
 
@@ -1320,6 +1355,7 @@ function buildDigest(raw, today, opts) {
     needs.map(function (n) { return "- " + n.text + (n.url ? " " + n.url : ""); }).join("\n"),
     "",
     lines.week,
+    slipping.join("\n"),
     lines.next,
     changes.length ? "Plan changes this week: " + changes.join(" ") : "",
     lines.mixed,
@@ -1345,6 +1381,7 @@ function buildDigest(raw, today, opts) {
     '<h2 style="margin:0 0 6px;font-size:20px">Glowy weekly update</h2>' +
     box +
     p(lines.week) +
+    slipping.map(p).join("") +
     h("What Glowy works on next", p(lines.next) + (next && next.review.length ? p("Warm-up review: " + next.review.join(", ") + ".") : "") + (changes.length ? p("Plan changes this week: " + changes.join(" ")) : "")) +
     charts.map(function (c) { return '<p style="margin:14px 0 2px;font-size:14px;color:#444"><b>' + esc(c.title) + '</b></p><img src="cid:chart_' + c.id + '" alt="' + esc(c.title) + '" style="width:100%;max-width:480px;height:auto">'; }).join("") +
     (mixed.length ? h("Mixed signals", list(mixed)) : "") +
@@ -1362,7 +1399,7 @@ function buildDigest(raw, today, opts) {
 if (typeof module !== "undefined") {
   module.exports = {
     noteIsSafe, learnerNames, digestDay, stripStop, planRowProblem, estimateCostCents, usageRowFromSession, isLockedNote, MIN_FOCUS_ATTEMPTS,
-    hasValidSecret, cellText, pacificText, flagDay, isHandled, planWarnings, startHereRows, validateRequest, pacificDate, subjectOf, buildResultRow, buildFlagRow, buildUsageRow, sumUsage, buildPlan, buildFlagEmail,
+    hasValidSecret, cellText, pacificText, flagDay, isHandled, planWarnings, startHereRows, validateRequest, pacificDate, subjectOf, buildResultRow, buildFlagRow, buildUsageRow, sumUsage, buildPlan, planHistory, buildFlagEmail,
     weekStart, addDays, buildAttemptRows, sessionStats, buildSessionRow, parseAttempts, parseSessions, parseResults, parsePlans,
     firstTryByWeek, hintsPerItemByWeek, answerTimeByWeek, trackerScoresByWeek, retention, hintEffectiveness, engagementByWeek, stuckAlert, buildMetricsSheet,
     parseProfileRows, toProfileRows, renderProfile, publicNote, applyProfileOps, nextPlan, buildPlanRow, LADDER, placementState, missingSkillRows, placementPlan, buildDigest, digestCharts,

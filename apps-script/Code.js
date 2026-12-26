@@ -31,7 +31,9 @@ function doPost(e) {
 function handle(action, v, props, now) {
   switch (action) {
     case "getPlan": {
-      var plan = buildPlan(dataRows(TABS.plan), dataRows(TABS.skills), rowsIfTab(TABS.sessions));
+      var lessons = rowsIfTab(TABS.sessions);
+      var plan = buildPlan(dataRows(TABS.plan), dataRows(TABS.skills), lessons, v.subject);
+      if (plan) Object.assign(plan, planHistory(plan.focusSkillId, lessons, rowsIfTab(TABS.results), pacificDate(now)));
       return plan ? { ok: true, plan: plan } : { ok: false, error: "no plan" };
     }
     case "logResult": {

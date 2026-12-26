@@ -19,7 +19,7 @@ Parallel threads build against this file. Change it only through the planner thr
 Replies are `{"ok": true, ...}` or `{"ok": false, "error": "..."}`. Text that starts with `= + - @` is stored with a leading `'` so the Sheet never runs it as a formula.
 | action | Request fields | Reply fields |
 |---|---|---|
-| `getPlan` | none | `plan: {weekOf, focusSkillId, focusSkillName, subject, decision, activities, winsToMention}` |
+| `getPlan` | `subject?` (reading or math: what her ticket says; only chooses between two `auto` rows that take turns) | `plan: {weekOf, focusSkillId, focusSkillName, subject, decision, activities, winsToMention, daysSinceLesson, recentScores}` (`daysSinceLesson`: number or null; `recentScores`: up to 3 like `"6 of 8"`, oldest first) |
 | `logResult` | `skillId` (text, `R-` or `M-`), `itemsRight`, `itemsTotal`, `wcpm?` (whole numbers), `errors` (text, may be empty), `strategy` (text), `mood` (`easy`\|`ok`\|`frustrated`), `minutes`, `resultId` (ticket 14/15: `<sessionId>-r<n>`; a repeat with the same id is ignored) | `row` (`duplicate: true` on a repeat) |
 | `raiseFlag` | `severity ("urgent"|"check_in"), summary, source ("live"|"after_session")` | `row` (also emails `GUARDIAN_EMAIL`) |
 | `logUsage` | `sessionId` (letters, digits, `-`), `minutes`, `costCents` (whole cents). One row per sessionId: a repeat is ignored (ticket 15) | `row` (`duplicate: true` on a repeat) |
@@ -67,7 +67,7 @@ Glowy runs it by voice on the learner's first visit. Why it works this way: `doc
 
 - Placement tab: date | subject | skill | right | asked | missed | start_skill | sessionId. Made on first use. Deleting a subject's rows makes Glowy check it again.
 - The part with `startSkillId` also adds any missing ladder skills to Skills, adds an `auto` Plan row, and emails `GUARDIAN_EMAIL`.
-- `getPlan` after that: the newest `auto` rows for reading and math take turns (the subject not in the last Sessions row; reading first). A guardian row ends the turns and wins, as before.
+- `getPlan` after that: the newest `auto` rows for reading and math take turns (the subject not in the last Sessions row that counts; reading first). A lesson counts with 5 answers or 10 minutes, so a dropped one keeps its turn. A guardian row ends the turns and wins, as before.
 - `POST /api/session` takes an optional `trial: "sound_check"` or `"letter"` (guardian only, ignored otherwise) and replies with `soundCheck: boolean`. The server picks the mode and adds `"mode": "sound_check"`, `"sound_check_trial"` or `"letter_trial"` to the participant metadata; a lesson has no `mode`.
 - `GET /api/plan` replies `{ok, soundCheck: "new" or "resume", minutesLeft}` while the learner's sound check isn't finished, and adds `guardian: true` for the guardian. The guardian is whoever signs in with the `GUARDIAN_EMAIL` address.
 - A Sheet that doesn't know `getPlacement` yet means normal lessons.

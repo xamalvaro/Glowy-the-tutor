@@ -119,12 +119,43 @@ test("after the check, reading and math take turns and each moves on by itself",
   assert.deepEqual([last[1], last[2]], ["M-add-10", "step back"], "the math lesson changed the math row, not the reading one");
 });
 
+test("a dropped lesson keeps its turn, and Glowy gets the subject on her ticket", () => {
+  const { post } = book();
+  post(settle("R-cvc", "R-cvc"));
+  post(settle("M-add-10", "M-add-10"));
+  const plan = (subject) => post({ action: "getPlan", subject }).plan;
+  post(lesson("a", "R-cvc"));
+  assert.equal(plan().focusSkillId, "M-add-10");
+  const dropped = lesson("b", "M-add-10");
+  post({ ...dropped, minutes: 2, attempts: dropped.attempts.slice(0, 2) });
+  assert.equal(plan().focusSkillId, "M-add-10", "two answers don't use up math's turn");
+  post(lesson("c", "M-add-10"));
+  assert.equal(plan().focusSkillId, "R-cvc");
+  assert.equal(plan("math").focusSkillId, "M-add-10", "her ticket still says math");
+  assert.equal(plan("singing").focusSkillId, "R-cvc", "anything else is ignored");
+});
+
+test("the plan says how long it has been and how this skill went lately, oldest first", () => {
+  const { post, sheets } = book({ plan: [["2026-12-21", "M-add-20", "repeat", "", "", "", ""]] });
+  const history = () => {
+    const { daysSinceLesson, recentScores } = post({ action: "getPlan" }).plan;
+    return { daysSinceLesson, recentScores };
+  };
+  assert.deepEqual(history(), { daysSinceLesson: null, recentScores: [] });
+  for (const [day, skill, score] of [["01", "M-add-20", "8/8"], ["02", "M-add-20", "7/8"], ["03", "R-cvc", "2/8"], ["04", "M-add-20", "6/8"], ["05", "M-add-20", "4/8"]]) {
+    sheets.Results.data.push([`2026-11-${day}`, skill, score, score, "none", "ok", 5, "x", ""]);
+  }
+  const old = lib.addDays(lib.pacificDate(new Date()), -25);
+  sheets.Sessions.data.push([old, "s", "M-add-20", 9, "done", 8, 50, 1, 2, 40, 0, 0, 0, 0]);
+  assert.deepEqual(history(), { daysSinceLesson: 25, recentScores: ["7 of 8", "6 of 8", "4 of 8"] });
+});
+
 test("a row the guardian types after the check wins, and stops the turns", () => {
   const { post, sheets } = book();
   post(settle("R-cvc", "R-cvc"));
   post(settle("M-add-10", "M-add-10"));
   sheets.Plan.data.push(["2026-12-28", "M-times", "repeat", "", "", "", ""]);
-  assert.equal(post({ action: "getPlan" }).plan.focusSkillId, "M-times");
+  assert.equal(post({ action: "getPlan", subject: "reading" }).plan.focusSkillId, "M-times", "even when her ticket said reading");
   post(lesson("a", "M-times"));
   assert.equal(post({ action: "getPlan" }).plan.focusSkillId, "M-times");
 });

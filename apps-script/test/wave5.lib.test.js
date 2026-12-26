@@ -261,6 +261,18 @@ test("weekly digest covers next focus and why, what works, engagement, cost, fla
   assert.ok(!d.text.includes("private words here") && !d.html.includes("private words here"), "flag text stays in the Sheet");
 });
 
+test("weekly digest says when a skill got harder three checks in a row, and only then", () => {
+  const scores = (...list) => list.map((s, i) => [`2026-12-${21 + i}`, "R-cvc", s, "", "none", "ok", 5, "x"]);
+  const digest = (results, day = "2026-12-27") => lib.buildDigest({ ...digestRaw(), results }, day, {});
+  const line = "CVC words is getting harder: 7 of 8, 6 of 8, 4 of 8.";
+  const d = digest(scores("7/8", "6/8", "4/8"));
+  assert.ok(d.text.includes(line) && d.html.includes(line));
+  for (const fine of [scores("6/8", "4/8"), scores("7/8", "4/8", "6/8"), scores("7/8", "7/8", "7/8")]) {
+    assert.ok(!digest(fine).text.includes("getting harder"));
+  }
+  assert.ok(!digest(scores("7/8", "6/8", "4/8"), "2027-01-10").text.includes("getting harder"), "not again two weeks later");
+});
+
 test("weekly digest still works with no data at all", () => {
   const d = lib.buildDigest({ attempts: [], sessions: [], results: [], plans: [], skills, usage: [], flags: [], profile: [] }, "2026-12-27", {});
   assert.match(d.text, /0 lessons/);
