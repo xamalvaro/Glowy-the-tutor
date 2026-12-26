@@ -162,14 +162,18 @@ export function StartScreen({
     <main className="show start">
       <Rig />
       <header className="topbar">
-        <span className="chip">Tonight&nbsp;· {plan?.minutesLeft ?? 20}&nbsp;min</span>
+        <span className="chip">
+          {doneToday ? "Done for today" : <>Tonight&nbsp;· {plan?.minutesLeft ?? 20}&nbsp;min</>}
+        </span>
         <MotionSwitch />
         <MusicSwitch />
         <HelpButton />
       </header>
       <section className="marquee led" aria-label="Show name">
         <div className="marquee-title">GLOW UP TOUR</div>
-        <div className="marquee-sub">{planLoading ? "\u00a0" : info.night}</div>
+        <div className="marquee-sub">
+          {planLoading ? "\u00a0" : doneToday ? "See you next time" : info.night}
+        </div>
       </section>
       <section className="startstage">
         <StageSet night={planLoading ? undefined : subject} />

@@ -69,11 +69,19 @@ def load_prompt(
     return render_prompt(path.read_text(encoding="utf-8"), plan, profile, subject)
 
 
-def load_placement_prompt() -> str:
+TRIAL_NOTE = (
+    "\n\nTONIGHT IS A TRIAL: the grown-up who looks after her is trying this out, not her. Nothing "
+    "goes on her records and her plan doesn't change. If they ask, say so plainly. Otherwise run "
+    "it the same way."
+)
+
+
+def load_placement_prompt(trial: bool = False) -> str:
     """The sound check's own rules, plus the boundaries and safety rules straight from the tutor
     prompt, so the two can never disagree."""
     _, marker, rules = PROMPT_PATH.read_text(encoding="utf-8").partition(SHARED_FROM)
     if not marker:
         raise ValueError("tutor.md has no BOUNDARIES section")
     template = PLACEMENT_PATH.read_text(encoding="utf-8")
-    return template.replace("{{shared_rules}}", marker.strip() + "\n" + rules.strip())
+    prompt = template.replace("{{shared_rules}}", marker.strip() + "\n" + rules.strip())
+    return prompt + TRIAL_NOTE if trial else prompt

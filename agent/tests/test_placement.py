@@ -225,6 +225,8 @@ def test_when_the_sheet_cannot_save_her_answers_the_guardian_is_told_them() -> N
 
 def test_a_trial_says_on_the_end_screen_that_nothing_was_saved() -> None:
     assert "nothing was saved" in PlacementRun(Placement(), Recorder(), "s", None).win()
+    assert "Nothing goes on her records" in load_placement_prompt(trial=True)
+    assert "TRIAL" not in load_placement_prompt()
 
 
 def test_every_question_is_fair() -> None:

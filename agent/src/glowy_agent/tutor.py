@@ -591,7 +591,8 @@ async def entrypoint(ctx: JobContext) -> None:
         agent = listener
     elif placement is not None:
         placement.on_over = lambda: finish("done")
-        agent = PlacementAgent(load_placement_prompt(), box, publisher, placement)
+        prompt = load_placement_prompt(trial=placement.sheet is None)
+        agent = PlacementAgent(prompt, box, publisher, placement)
         greeting, goodbye = placement.greeting(), placement.goodbye
     else:
         lesson = GlowyAgent(load_prompt(plan, profile, subject=subject), box, publisher)

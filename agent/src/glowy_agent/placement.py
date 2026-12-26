@@ -381,7 +381,8 @@ class PlacementRun:
             return (
                 "The sound check is finished. Thank her, name one true thing about how she did it "
                 "(like taking her time or sticking with it), and say her first real show is ready "
-                "whenever she is. Two short sentences. No scores, and don't say what was right or wrong."
+                "whenever she is. Two short sentences. No scores, and don't say what was right or "
+                "wrong."
             )
         return (
             "Say a short, kind goodbye. Tell her you'll pick up the sound check from here next "

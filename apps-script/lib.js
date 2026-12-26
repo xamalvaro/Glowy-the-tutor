@@ -916,6 +916,8 @@ function nextPlan(results, sessions, plans, skills, today, attemptRows, subject)
   // A newest row that can't be used waits to be fixed: the warning shows, and auto-plan doesn't write over it (S10).
   var newest = plans[plans.length - 1];
   if (newest && planRowProblem(newest, skills) !== "") return null;
+  // A row the guardian typed without a date stays until they change it.
+  if (newest && !isAutoRow(newest) && !isDateStr(dateStr(newest[0]))) return null;
   var planRows = parsePlans(plans);
   // Reading and math each have their own auto rows after placement: carry on from this lesson's subject.
   if (subject && planRows.length && planRows[planRows.length - 1].source === "auto") {
@@ -1224,7 +1226,7 @@ function startHereRows() {
     ["Start here"],
     ["1. On her first visit, Glowy runs a short sound check and writes her first plan. After that he updates it himself. You only add a row when you want something else."],
     ["To change what she works on, add a row at the bottom of the Plan tab. Pick the focus skill: the Skills tab says what each code means (M- is math, R- is reading). Then pick the decision: advance means a new skill, repeat means more of the same, step back means go gentler."],
-    ["Glowy also reads the activities column, so you can ask in your own words, like \"only subtraction this week\". Your row counts from her next lesson. To check it, open Glowy's website: the ticket says \"Tonight:\" and the skill you picked."],
+    ["Glowy also reads the activities column, so you can ask in your own words, like \"only subtraction this week\". Your row counts from her next lesson. Leave the date empty and it stays until you change it. With a date, Glowy takes over again the week after. To check it, open Glowy's website: the ticket says \"Tonight:\" and the skill you picked."],
     ["2. When Glowy emails you a flag, open the Flags tab, read it, and tick the handled box. Unhandled urgent flags show in red."],
     ["3. On Monday at 7 AM Pacific you get the weekly email about the week that just ended. Its \"Needs you this week\" box at the top says what to do."],
     ["Everything else (Results, Usage, Attempts, Sessions, Metrics) is filled in by Glowy. You can leave it alone."],
@@ -1271,6 +1273,9 @@ function buildDigest(raw, today, opts) {
 
   // What's next, and why.
   var cur = plans[plans.length - 1] || null;
+  var newestRow = raw.plans[lastValidPlanIndex(raw.plans, raw.skills)];
+  // A row typed without a date is the plan too: read it as this week's.
+  if (newestRow && !isDateStr(dateStr(newestRow[0]))) cur = parsePlans([[wk].concat(newestRow.slice(1))])[0];
   var next = null;
   if (cur) {
     // After placement the other subject takes turns with this one, so the email names both.
