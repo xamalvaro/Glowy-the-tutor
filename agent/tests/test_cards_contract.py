@@ -91,6 +91,12 @@ def test_every_card_the_agent_builds_passes_the_browsers_zod() -> None:
     assert _browser_accepts(cards) == [True] * len(GOOD)
 
 
+def test_the_other_messages_pass_the_browsers_zod_too() -> None:
+    sent = [messages.night("math"), messages.progress(12, 12), messages.end("done", "Nice.")]
+    assert _browser_accepts(sent) == [True] * len(sent)
+    assert _browser_accepts([messages.night("cooking")]) == [False]
+
+
 def test_a_card_the_browser_would_drop_is_refused_by_the_agent_first() -> None:
     for args in BAD:
         with pytest.raises(CardRefused):

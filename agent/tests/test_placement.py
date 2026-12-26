@@ -18,7 +18,7 @@ from glowy_agent.placement import PARTS, TOP_SKILL, PlacementRun, Question
 from glowy_agent.prompt import PROMPT_PATH, load_placement_prompt
 from glowy_agent.sheet import Placement, SheetClient, parse_placement
 from glowy_agent.tools import Toolbox, build_card
-from glowy_agent.tutor import PlacementAgent, open_placement, parse_mode
+from glowy_agent.tutor import GlowyAgent, PlacementAgent, open_placement, parse_mode
 
 LIB = Path(__file__).resolve().parents[2] / "apps-script" / "lib.js"
 NODE = shutil.which("node")
@@ -370,3 +370,36 @@ def test_in_a_real_agent_session_the_tools_work_and_stopping_leaves_room_for_the
     assert messages.face("listening") in screen.sent
     assert over == [True]
     assert not any("EXTRA TURN" in line for line in said), "he spoke over his own goodbye"
+
+
+def test_in_a_lesson_bye_closes_the_show_and_a_finished_number_line_drops_its_plus_sign() -> None:
+    screen = Recorder()
+    over: list[bool] = []
+    line = {"kind": "numberLine", "from_number": 0, "to_number": 10, "start": 4, "hops": [3]}
+    model = ScriptedLLM(
+        [
+            ("show_on_screen", {**line, "question": "4 + 3", "working": False}),
+            "[proud] Seven!",
+            ("end_show", {}),
+            "[gentle] I'm staying right here.",
+        ]
+    )
+
+    async def go() -> list[str]:
+        sheet, _ = make_sheet()
+        box = Toolbox(sheet=sheet, publisher=screen, minutes_used=lambda: 1)
+        agent = GlowyAgent("You are Glowy.", box, screen)
+        agent.on_over = lambda: over.append(True)
+        async with AgentSession[None](llm=model) as session:
+            await session.start(agent)
+            await session.run(user_input="seven")
+            await session.run(user_input="bye")
+            said = [i.text_content or "" for i in session.history.items if i.type == "message"]
+            box.flagged = True  # after a safety worry he never closes the show himself
+            assert "stays open" in str(await agent.end_show(None))  # type: ignore[arg-type]
+            return said
+
+    said = asyncio.run(go())
+    assert [m["card"]["working"] for m in screen.sent if m["type"] == "card"] == [False]
+    assert over == [True]
+    assert not any("staying" in line for line in said), "he spoke over his own goodbye"

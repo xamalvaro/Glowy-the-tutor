@@ -7,6 +7,7 @@ from glowy_agent.sheet import Plan
 
 PROMPT_PATH = Path(__file__).resolve().parents[2] / "prompts" / "tutor.md"
 PLACEMENT_PATH = PROMPT_PATH.with_name("placement.md")
+LONG_BREAK_DAYS = 14
 SHARED_FROM = "\nBOUNDARIES\n"  # tutor.md from here on (boundaries and safety) holds in every mode
 
 
@@ -35,6 +36,20 @@ def format_plan(plan: Plan | None, subject: str = "") -> str:
             "Review skills for the warm-up (mix one or two items from each in, as a check that "
             f"it stuck): {', '.join(plan.review_skill_ids)}"
         )
+    if plan.recent_scores:
+        lines.append(
+            "Her latest quick checks on this skill, oldest first (only for you, unless she asks "
+            f"how she's doing): {', '.join(plan.recent_scores)}"
+        )
+    days = plan.days_since_lesson
+    if days is not None and days >= LONG_BREAK_DAYS:
+        lines.append(
+            f"Her last lesson was {days} days ago. Say you're glad she's back, never make her feel "
+            "bad about the break, and make the warm-up a little longer."
+        )
+    elif days is not None:
+        ago = {0: "earlier today", 1: "yesterday"}.get(days, f"{days} days ago")
+        lines.append(f"Her last lesson was {ago}.")
     return "\n".join(lines)
 
 

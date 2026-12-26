@@ -20,6 +20,8 @@ class Plan:
     activities: str = ""
     wins_to_mention: str = ""
     review_skill_ids: tuple[str, ...] = ()
+    days_since_lesson: int | None = None  # None: no lesson yet, or an older Sheet
+    recent_scores: tuple[str, ...] = ()  # on the focus skill, oldest first, like "6 of 8"
 
 
 EMPTY_PLAN = Plan()
@@ -43,6 +45,8 @@ def parse_plan(raw: object) -> Plan:
         if isinstance(part, str) and part.strip()
     )
 
+    days = raw.get("daysSinceLesson")
+    scores = raw.get("recentScores")
     return Plan(
         week_of=text("weekOf"),
         focus_skill_id=text("focusSkillId"),
@@ -52,6 +56,8 @@ def parse_plan(raw: object) -> Plan:
         activities=text("activities"),
         wins_to_mention=text("winsToMention"),
         review_skill_ids=review,
+        days_since_lesson=days if isinstance(days, int) and days >= 0 else None,
+        recent_scores=tuple(str(s)[:20] for s in scores) if isinstance(scores, list) else (),
     )
 
 
@@ -107,8 +113,9 @@ class SheetClient:
                 log.warning("sheet %s failed (attempt %d): %s", action, attempt, type(exc).__name__)
         return None
 
-    async def get_plan(self) -> Plan | None:
-        reply = await self.call("getPlan")
+    async def get_plan(self, subject: str = "") -> Plan | None:
+        """Tonight's plan. `subject` is the one on her ticket, so he teaches what it says."""
+        reply = await self.call("getPlan", **({"subject": subject} if subject else {}))
         return None if reply is None else parse_plan(reply.get("plan"))
 
     async def get_usage(self) -> tuple[float, int] | None:

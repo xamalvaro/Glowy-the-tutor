@@ -350,7 +350,7 @@ class PlacementRun:
     def win(self) -> str:
         """The line on the end screen."""
         if self.sheet is None:
-            return "That was a trial run, so nothing was saved."
+            return "That was a trial run, so nothing was saved to her lessons."
         if self.done:
             return "Sound check done! Now Glowy knows just where to start."
         if self.answered:

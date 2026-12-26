@@ -41,16 +41,6 @@ URGENT_HELP: Final = (
 FALLBACK_FLAG: Final = "Glowy raised a safety worry during the lesson. Please check in with her."
 
 
-@dataclass
-class Win:
-    """The best result so far, for the end screen's one specific win."""
-
-    skill_id: str
-    right: int
-    total: int
-    skill_name: str = ""  # from the plan; empty when the skill isn't the plan's
-
-
 @dataclass(frozen=True)
 class Attempt:
     """One item she answered, as `logSession` wants it. `skill_id` is empty when the plan had
@@ -83,13 +73,14 @@ class Toolbox:
     sheet: SheetClient
     publisher: messages.Publisher
     minutes_used: Callable[[], int]
-    results: list[Win] = field(default_factory=list)
+    last_scored_skill: str = ""
     flagged: bool = False
     unsent_flags: list[tuple[str, str]] = field(default_factory=list)  # (severity, summary)
     focus_skill_id: str = ""
     focus_skill_name: str = ""
     session_id: str = ""  # makes each logResult's resultId, so a retried call can't count twice
     attempts: list[Attempt] = field(default_factory=list)
+    right: int = 0  # right answers this session: one Glowstick each
     engagement: EngagementTracker = field(default_factory=lambda: EngagementTracker(time.monotonic))
     _result_count: int = 0
 
@@ -125,10 +116,17 @@ class Toolbox:
                     latency_sec=self.engagement.take_answer_time(),
                 )
             )
+            if correct:
+                await self._light(self.right + 1)
             return "Noted."
         except Exception as exc:  # measuring must never interrupt the talk
             log.warning("attempt not recorded: %s", type(exc).__name__)
             return "Not noted; carry on with the lesson."
+
+    async def _light(self, right: int) -> None:
+        """Light her Glowsticks: one per right answer, and never fewer than before."""
+        self.right = max(self.right, right)
+        await self.publisher.send(messages.progress(self.right, self.right))
 
     async def note_moment(self, kind: str) -> str:
         """Count a moment (off_topic, frustrated, tired, breakthrough). Never raises."""
@@ -167,9 +165,8 @@ class Toolbox:
         if self.session_id:
             self._result_count += 1
             fields["resultId"] = f"{self.session_id}-r{self._result_count}"
-        name = self.focus_skill_name if skill_id == self.focus_skill_id else ""
-        self.results.append(Win(skill_id, items_right, items_total, name))
-        await self.publisher.send(messages.progress(items_right, items_total))
+        self.last_scored_skill = skill_id
+        await self._light(items_right)  # in case some of these were never noted one by one
         if items_right / items_total >= ENCORE_AT and not self.flagged:
             await self.publisher.send(messages.outfit("encore"))
         saved = await self.sheet.call("logResult", **fields)
