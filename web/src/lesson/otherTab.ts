@@ -26,9 +26,16 @@ function read(): string | null {
   }
 }
 
-/** Is a lesson open in another tab of this browser right now? */
-export function lessonOpenInAnotherTab(): boolean {
-  return isOtherTabLesson(read(), tabId, Date.now());
+/**
+ * Is a lesson open in another tab of this browser right now? A tab she just closed leaves a fresh
+ * beat behind, so it only counts when it beats again.
+ */
+export async function lessonOpenInAnotherTab(): Promise<boolean> {
+  const before = read();
+  if (!isOtherTabLesson(before, tabId, Date.now())) return false;
+  await new Promise((resolve) => setTimeout(resolve, BEAT_MS * 1.5));
+  const now = read();
+  return now !== before && isOtherTabLesson(now, tabId, Date.now());
 }
 
 /** Say "a lesson is open in this tab" until the returned function is called. */

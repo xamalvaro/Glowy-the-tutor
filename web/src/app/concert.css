@@ -372,7 +372,8 @@ body:has(.serious) {
   color: var(--ink);
   box-shadow: 0 0 24px #ffd23f88;
 }
-.status.paused {
+.status.paused,
+.status.lost {
   background: #e8d6df;
   box-shadow: none;
 }
@@ -488,9 +489,6 @@ body:has(.serious) {
   border: 3px solid #fbeff4;
   color: #fbeff4;
 }
-.btn.ghost.quiet {
-  opacity: 0.8;
-}
 
 /* ticket */
 .ticket {
@@ -560,6 +558,10 @@ body:has(.serious) {
   margin-top: 10px;
   color: #a1233a;
   font-weight: 700;
+}
+/* Nothing is wrong: the show starts by itself. */
+.problem.waiting {
+  color: var(--ink);
 }
 .ai-note {
   font-size: 15px;

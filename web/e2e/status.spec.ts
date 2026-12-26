@@ -19,6 +19,14 @@ test("paused: a card on the wall, no Say it again, a big Resume", async ({ page 
   await expect(page.getByRole("button", { name: "Say it again" })).toBeVisible();
 });
 
+test("no signal: says so instead of Your turn, and End looks like a working button", async ({
+  page,
+}) => {
+  await page.goto("/preview?screen=lesson-lost");
+  await expect(page.locator(".onstage .status")).toHaveText("Lost the signal, hang on…");
+  await expect(page.getByRole("button", { name: "End", exact: true })).toHaveCSS("opacity", "1");
+});
+
 test("after the warning the chip counts min left, with no bar", async ({ page }) => {
   await page.goto("/preview?screen=lesson-math");
   await expect(page.getByText("2 min left")).toBeVisible();

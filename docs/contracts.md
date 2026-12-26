@@ -46,7 +46,8 @@ The start screen calls `GET /api/plan`. With a plan, the subject is fixed to the
 | `outfit` | `outfit` (one of the 6) | swap outfit. `encore` is sent on a 90%+ result and the browser goes back to the earlier outfit after 4 s by itself; the agent never sends a revert. `stage` on any flag. |
 | `caption` | `text` (the face tag already removed) | show as LED subtitle |
 | `card` | `card: {kind: "word", text, sounds: string[], lit: number} | {kind: "sentence", text} | {kind: "numberLine", from, to, start, hops: number[], working?: boolean, question} | {kind: "groups", groups, each, question}` | show on the LED wall |
-| `progress` | `right, total` | light that many crowd lightsticks |
+| `progress` | `right, total` | light that many crowd lightsticks. In a lesson Glowy sends it after every right answer, with `right` and `total` both her right answers so far; it never goes down |
+| `night` | `subject` ("reading"\|"math") | sent when Glowy teaches another subject than her ticket said: the title and stage follow him |
 | `warning` | `minutesLeft` | update the time chip |
 | `serious` | `on: boolean` | beams off, blue house lights, help button forward |
 | `end` | `reason ("done"|"time"|"silence"|"daily_limit"|"guardian"), win` | end screen |

@@ -317,15 +317,14 @@ test("right after a show: packing up, not 'another tab'; another real tab says s
   test.setTimeout(60_000);
   const { context, page } = await learner(browser);
   const glowy = await startShowWithGlowy(page, browser);
-  await glowy.say({ type: "progress", right: 3, total: 8 });
+  await glowy.say({ type: "progress", right: 3, total: 3 });
   await page.getByRole("button", { name: "End", exact: true }).click();
   await page.getByRole("button", { name: "Yes, end it" }).click();
   await glowy.say({ type: "end", reason: "done", win: "You read chop." });
   await page.getByRole("button", { name: "See you tomorrow" }).click();
-  await page.getByRole("button", { name: "Start the show" }).click();
-  await expect(page.locator(".problem")).toContainText(
-    "Glowy is packing up, try again in a minute",
-  );
+  await expect(page.getByRole("heading", { name: "Today's show is done!" })).toBeVisible();
+  await page.getByRole("button", { name: "Do another show" }).click();
+  await expect(page.locator(".problem")).toContainText("Your show starts by itself");
   await expect(page.locator(".problem")).not.toContainText("another tab");
   await glowy.close();
   await context.close();
@@ -338,8 +337,45 @@ test("right after a show: packing up, not 'another tab'; another real tab says s
   const other = await second.context.newPage();
   await startShow(other);
   await expect(other.locator(".problem")).toContainText("another tab");
+
+  // She closes the lesson tab: the start screen waits and starts by itself, no "another tab".
+  await second.page.close();
+  await other.getByRole("button", { name: "Start the show" }).click();
+  await expect(other.locator(".problem")).toContainText("Your show starts by itself");
+  await clearRooms();
+  await expect(other.locator(".show.lesson")).toBeVisible({ timeout: 15_000 });
   await glowy2.close();
   await second.context.close();
+});
+
+test("no signal: the screen says so, and Glowy leaving because of it is not his fault", async ({
+  browser,
+}) => {
+  const { context, page } = await learner(browser);
+  const glowy = await startShowWithGlowy(page, browser);
+  const pill = page.locator(".onstage .status");
+  await expect(pill).toHaveText("Your turn, I'm listening");
+  await context.setOffline(true);
+  await expect(pill).toContainText("Lost the signal");
+  await context.setOffline(false);
+  await expect(pill).toHaveText("Your turn, I'm listening");
+  await glowy.leave();
+  await expect(page.getByRole("heading", { name: "We lost the connection" })).toBeVisible();
+  await glowy.close();
+  await context.close();
+});
+
+test("Glowy teaches another subject than her ticket: the screen follows him", async ({
+  browser,
+}) => {
+  await sheet({ plan: PLAN });
+  const { context, page } = await learner(browser);
+  const glowy = await startShowWithGlowy(page, browser);
+  await expect(page.getByRole("heading", { name: "Reading night" })).toBeAttached();
+  await glowy.say({ type: "night", subject: "math" });
+  await expect(page.getByRole("heading", { name: "Math night" })).toBeAttached();
+  await glowy.close();
+  await context.close();
 });
 
 test("fewer than 5 minutes left today: the session route refuses", async ({ browser }) => {
@@ -399,6 +435,7 @@ test("start screen: no subject picker until the plan answers, plan name keeps it
   });
   await page.goto("/");
   await expect(page.getByText("Getting tonight's show ready")).toBeVisible();
+  await expect(page.getByText(/(Reading|Math) night/)).toHaveCount(0); // not known yet
   await expect(page.getByRole("radio", { name: "Reading" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start the show" })).toBeDisabled();
   release();

@@ -112,7 +112,8 @@ export const FAILURE_TEXT: Record<StartFailure, string> = {
   monthly_cap: "The show is taking a little break this month. Ask Alvaro about it.",
   session_open: "A show is already on in another tab. Close it, wait a minute, and try again.",
   mic_blocked: "Glowy can't hear you yet. Let's turn your microphone on:",
-  packing_up: "Glowy is packing up, try again in a minute",
+  packing_up: "Glowy is packing up. Your show starts by itself in a minute.",
+  still_packing: "Glowy is still packing up. Wait a minute, then tap the button again.",
   backstage: "Something's wrong backstage. Alvaro's been told",
   network: "The show can't connect right now. Check the internet and try again.",
 };
@@ -125,6 +126,7 @@ export function StartScreen({
   failure,
   plan,
   planLoading = false,
+  doneToday = false,
   quiet = false,
   onStart,
   onTry,
@@ -134,6 +136,8 @@ export function StartScreen({
   plan: PlanChoice;
   /** True until /api/plan has answered: no subject picker yet, so a fast tap can't pick wrong. */
   planLoading?: boolean;
+  /** She finished a show today on this device. */
+  doneToday?: boolean;
   /** No music: Glowy is about to talk, or the last show had a serious moment. */
   quiet?: boolean;
   onStart: (subject: Subject, outfit: Outfit) => void;
@@ -165,23 +169,26 @@ export function StartScreen({
       </header>
       <section className="marquee led" aria-label="Show name">
         <div className="marquee-title">GLOW UP TOUR</div>
-        <div className="marquee-sub">{info.night}</div>
+        <div className="marquee-sub">{planLoading ? "\u00a0" : info.night}</div>
       </section>
       <section className="startstage">
-        <StageSet night={subject} />
-        <GlowyView face="happy" outfit={outfit} className="hero" />
+        <StageSet night={planLoading ? undefined : subject} />
+        <GlowyView face="happy" outfit={planLoading ? "stage" : outfit} className="hero" />
       </section>
       {showFirstVisit ? <FirstVisit busy={busy} onGo={() => onStart(subject, outfit)} /> : null}
       <section className="ticket" aria-labelledby="ticket-title" hidden={showFirstVisit}>
         <div className="tour">Admit one · Glowsticks fan seat</div>
-        <h1 id="ticket-title">Ready for tonight&apos;s show?</h1>
+        <h1 id="ticket-title">
+          {doneToday ? "Today's show is done!" : "Ready for tonight's show?"}
+        </h1>
+        {doneToday ? <p className="lead">You can stop here, or do one more.</p> : null}
         {planLoading ? (
           <p className="tonight loading" role="status">
             Getting tonight&apos;s show ready…
           </p>
         ) : (
           <p className="tonight">
-            Tonight: <b>{plan ? plan.skillName : info.blurb}</b>
+            {doneToday ? "Next up" : "Tonight"}: <b>{plan ? plan.skillName : info.blurb}</b>
           </p>
         )}
         {plan || planLoading ? null : (
@@ -219,9 +226,9 @@ export function StartScreen({
             else setExplaining(true);
           }}
         >
-          {busy ? "Getting the show ready…" : "Start the show"}
+          {busy ? "Getting the show ready…" : doneToday ? "Do another show" : "Start the show"}
         </button>
-        <div role="alert" className="problem">
+        <div role="alert" className={failure === "packing_up" ? "problem waiting" : "problem"}>
           {failure ? FAILURE_TEXT[failure] : ""}
           {failure === "mic_blocked" ? (
             <ol className="micsteps">

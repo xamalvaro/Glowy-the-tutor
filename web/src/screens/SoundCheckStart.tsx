@@ -72,7 +72,7 @@ export function SoundCheckStart({
         >
           {busy ? "Getting ready…" : "Let's go"}
         </button>
-        <div role="alert" className="problem">
+        <div role="alert" className={failure === "packing_up" ? "problem waiting" : "problem"}>
           {failure ? FAILURE_TEXT[failure] : ""}
           {failure === "mic_blocked" ? (
             <ol className="micsteps">

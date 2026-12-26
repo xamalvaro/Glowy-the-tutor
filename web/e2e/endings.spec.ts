@@ -14,11 +14,21 @@ test("gentle end: calm copy, no crowd or count, Show over, Close for now", async
 test("a finished show lights the real count, matching the win", async ({ page }) => {
   await page.goto("/preview?screen=end");
   await expect(page.getByText("You read 7 of 8 words")).toBeVisible();
-  await expect(page.getByText("7 of 8 Glowsticks lit")).toBeVisible();
+  await expect(page.getByText("7 Glowsticks lit")).toBeVisible();
   await expect(
     page.getByRole("img", { name: "7 of 8 fans holding a lit lightstick" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "See you tomorrow" })).toBeVisible();
+});
+
+test("the ticket after a finished show says today is done, and packing up is not an error", async ({
+  page,
+}) => {
+  await page.goto("/preview?screen=start-done");
+  await expect(page.getByRole("heading", { name: "Today's show is done!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Do another show" })).toBeEnabled();
+  await page.goto("/preview?screen=start-packing");
+  await expect(page.getByText("Your show starts by itself")).toHaveCSS("color", "rgb(34, 20, 28)");
 });
 
 test("the end button matches the reason", async ({ page }) => {
