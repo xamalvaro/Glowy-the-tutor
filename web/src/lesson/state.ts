@@ -5,6 +5,8 @@ export type LessonState = {
   face: Face;
   /** The outfit shown now (may be the short encore). */
   outfit: Outfit;
+  /** Glowy teaches this, not what her ticket said. Null when they agree. */
+  night: "reading" | "math" | null;
   /** The outfit to go back to when encore ends. */
   baseOutfit: Outfit;
   caption: string;
@@ -29,6 +31,7 @@ export function initialLesson(outfit: Outfit): LessonState {
   return {
     face: "happy",
     outfit,
+    night: null,
     baseOutfit: outfit,
     caption: "",
     heard: "",
@@ -81,6 +84,8 @@ function applyAgentMessage(state: LessonState, m: AgentMessage): LessonState {
       return { ...state, card: m.card };
     case "progress":
       return { ...state, right: m.right, total: m.total };
+    case "night":
+      return { ...state, night: m.subject };
     case "warning":
       return { ...state, minutesLeft: m.minutesLeft };
     case "serious":
@@ -91,9 +96,12 @@ function applyAgentMessage(state: LessonState, m: AgentMessage): LessonState {
   }
 }
 
-/** How many fans are in the crowd: one per quick-check item, between 5 and 10 (8 before any result). */
+/** The biggest crowd. */
+const CROWD_MAX = 10;
+
+/** How many fans are in the crowd. It only ever grows, so nobody leaves while she's answering. */
 export function crowdSize(total: number): number {
-  return total > 0 ? Math.min(10, Math.max(5, total)) : CROWD_SIZE;
+  return Math.min(CROWD_MAX, Math.max(CROWD_SIZE, total));
 }
 
 /** How many lightsticks are lit: one per right answer. */
@@ -123,16 +131,24 @@ export function statusWords(
   thinking: boolean,
   talking: boolean,
   hearing = false,
+  signalLost = false,
 ): string {
   if (paused) return "Paused";
+  if (signalLost) return "Lost the signal, hang on…";
   if (hearing && !talking) return "I hear you";
   if (thinking) return "Glowy is thinking";
   return talking ? "Glowy is talking" : "Your turn, I'm listening";
 }
 
-/** The crowd line: no "0 of 8" until the first lightstick lights (R2-12). */
+/**
+ * The crowd line. In a lesson it is a plain count, never "3 of 8", which reads like a bad score.
+ * In the sound check they light for answering, so it shows how far along she is and never says "right".
+ */
 export function sticksLine(lit: number, size: number, forRight = true): string {
-  // In the sound check they light for answering, so it must not say "right".
-  if (lit === 0 && !forRight) return "Your answers light up the Glowsticks";
-  return lit === 0 ? "Get one right to light a Glowstick" : `${lit} of ${size} Glowsticks lit`;
+  if (!forRight) {
+    return lit === 0 ? "Your answers light up the Glowsticks" : `${lit} of ${size} Glowsticks lit`;
+  }
+  if (lit === 0) return "Get one right to light a Glowstick";
+  if (lit === CROWD_MAX) return "Every Glowstick is lit!";
+  return lit === 1 ? "1 Glowstick lit" : `${lit} Glowsticks lit`;
 }

@@ -35,6 +35,7 @@ const SCENES: Record<string, AgentMessage[]> = {
     { type: "caption", text: "Read it with me." },
     { type: "face", face: "excited" },
   ],
+  "lesson-lost": [{ type: "card", card: { kind: "sentence", text: "The big ship has a chip." } }],
   "lesson-live": [{ type: "card", card: { kind: "sentence", text: "The big ship has a chip." } }],
   "lesson-soundcheck": [
     { type: "card", card: { kind: "sentence", text: "1\u2002ship\n2\u2002chip\n3\u2002chop" } },
@@ -95,6 +96,17 @@ export function Preview({ screen }: { screen: string }) {
       />
     );
   }
+  if (screen === "start-done" || screen === "start-packing") {
+    return (
+      <StartScreen
+        busy={screen === "start-packing"}
+        failure={screen === "start-packing" ? "packing_up" : null}
+        plan={{ subject: "math", skillName: "adding to 20" }}
+        doneToday
+        onStart={() => {}}
+      />
+    );
+  }
   if (screen === "start-guardian") {
     return (
       <StartScreen
@@ -150,6 +162,7 @@ export function Preview({ screen }: { screen: string }) {
       mouthRef={mouthRef}
       talking={live?.talking ?? screen === "lesson-math"}
       thinking={live?.thinking ?? screen === "lesson-groups"}
+      signalLost={screen === "lesson-lost"}
       night={screen === "lesson-math" ? "math" : "reading"}
       title={screen === "lesson-soundcheck" ? "Sound check" : undefined}
       cheers={screen !== "lesson-soundcheck"}

@@ -8,11 +8,14 @@ const SCREENS = [
   "lesson-groups",
   "lesson-sentence",
   "lesson-serious",
+  "lesson-lost",
   "lesson-soundcheck",
   "soundcheck",
   "soundcheck-resume",
   "soundcheck-mic",
   "start-guardian",
+  "start-done",
+  "start-packing",
   "end",
   "end-gentle",
   "end-silence",
@@ -83,7 +86,7 @@ test("lesson: LED wall shows the number line and captions; serious mode brings h
 }) => {
   await page.goto("/preview?screen=lesson-math");
   await expect(page.getByRole("img", { name: /Number line from 0 to 20/ })).toBeVisible();
-  await expect(page.getByText("5 of 8 Glowsticks lit")).toBeVisible();
+  await expect(page.getByText("5 Glowsticks lit")).toBeVisible();
   await page.goto("/preview?screen=lesson-serious");
   await expect(page.locator("main.serious")).toBeVisible();
   await expect(page.locator(".helpbtn.forward")).toBeVisible();

@@ -1,4 +1,5 @@
 import type { EndReason } from "@/lesson/messages";
+import { sticksLine } from "@/lesson/state";
 import { GlowyView } from "@/stage/GlowyView";
 import { StageSet } from "@/stage/StageSet";
 import { Rig } from "@/stage/Rig";
@@ -58,6 +59,7 @@ export function EndScreen({
   win,
   lit,
   total,
+  soundCheck = false,
   gentle,
   onDone,
 }: {
@@ -65,13 +67,15 @@ export function EndScreen({
   win: string;
   lit: number;
   total: number;
+  /** There was nothing to get wrong, so everyone is lit and nothing is counted. */
+  soundCheck?: boolean;
   gentle: boolean;
   onDone: () => void;
 }) {
   const t = gentle ? GENTLE : LINES[reason];
   const celebrate = !gentle && (reason === "done" || reason === "time" || reason === "daily_limit");
   useMusic(celebrate);
-  const shown = Math.min(lit, total);
+  const shown = soundCheck ? total : Math.min(lit, total);
   return (
     <main className={`show end${gentle ? " serious" : ""}${celebrate ? " cheer" : ""}`}>
       <Rig />
@@ -108,9 +112,9 @@ export function EndScreen({
             total={total}
             label={`${shown} of ${total} fans holding a lit lightstick`}
           />
-          <p className="endcount">
-            {shown} of {total} Glowsticks lit
-          </p>
+          {soundCheck || shown === 0 ? null : (
+            <p className="endcount">{sticksLine(shown, total)}</p>
+          )}
         </div>
       )}
       <div className="controls center">

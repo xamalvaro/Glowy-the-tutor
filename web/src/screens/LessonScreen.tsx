@@ -96,6 +96,7 @@ export function LessonScreen({
   thinking = false,
   hearing = false,
   micRef,
+  signalLost = false,
   night,
   title = night === "math" ? "Math night" : "Reading night",
   cheers = true,
@@ -113,6 +114,8 @@ export function LessonScreen({
   hearing?: boolean;
   /** The pill carries `--mic`, her mic level, for the bars. */
   micRef?: RefObject<HTMLDivElement | null>;
+  /** The connection is down and trying to come back. */
+  signalLost?: boolean;
   night: Night;
   /** What the LED wall calls tonight, when it isn't just reading or math night. */
   title?: string;
@@ -144,11 +147,11 @@ export function LessonScreen({
 
   const size = crowdSize(state.total);
   const lit = litSticks(state.right, state.total);
-  const status = statusWords(state.paused, thinking, talking, hearing);
+  const status = statusWords(state.paused, thinking, talking, hearing, signalLost);
 
   // What Glowy's body does. The arena goes quiet while there is a card and it is her turn.
   const doing =
-    state.paused || state.serious
+    state.paused || state.serious || signalLost
       ? "resting"
       : talking && !thinking
         ? "talking"
@@ -231,7 +234,7 @@ export function LessonScreen({
         <div
           ref={micRef}
           role="status"
-          className={`status${hearing && !talking && !state.paused ? " hearing" : ""}${talking && !state.paused && !thinking ? " talking" : ""}${thinking && !state.paused ? " thinking" : ""}${state.paused ? " paused" : ""}`}
+          className={`status${state.paused ? " paused" : signalLost ? " lost" : thinking ? " thinking" : talking ? " talking" : hearing ? " hearing" : ""}`}
         >
           <span className="wave" aria-hidden="true">
             <b />
@@ -281,7 +284,7 @@ export function LessonScreen({
             >
               {state.paused ? "Resume" : "Pause"}
             </button>
-            <button type="button" className="btn ghost quiet" onClick={() => setConfirmEnd(true)}>
+            <button type="button" className="btn ghost" onClick={() => setConfirmEnd(true)}>
               End
             </button>
           </>

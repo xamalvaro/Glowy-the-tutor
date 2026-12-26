@@ -33,6 +33,25 @@ describe("numberLineGeometry", () => {
     expect(g.hops[0]?.label).toBe("−3");
   });
 
+  it("never prints two numbers on top of each other, and keeps where she is now", () => {
+    const shown = (c: typeof card) =>
+      numberLineGeometry(c)
+        .ticks.filter((t) => t.label)
+        .map((t) => t.value);
+    expect(shown({ ...card, start: 5, hops: [4] })).toEqual([0, 5, 9, 15, 20]); // no 10 under the 9
+    const byOnes = shown({ ...card, start: 11, hops: [1, 1, 1] });
+    expect(byOnes).toContain(14);
+    expect(byOnes).not.toContain(13);
+    expect(byOnes).not.toContain(15);
+  });
+
+  it("leaves the +? in the air: the same reach whatever the answer, and −? for taking away", () => {
+    expect(numberLineGeometry(card).pending?.label).toBe("+?");
+    const away = numberLineGeometry({ ...card, start: 13, hops: [], question: "13 − 5 = ?" });
+    expect(away.pending?.label).toBe("−?");
+    expect(away.pending && away.pending.x2 < away.pending.x1).toBe(true);
+  });
+
   it("adds a dashed +? hop from the last stop, unless the card says working is false", () => {
     const g = numberLineGeometry(card);
     const at = (v: number) => g.ticks.find((t) => t.value === v)?.x;

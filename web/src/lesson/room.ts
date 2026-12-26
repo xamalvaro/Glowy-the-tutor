@@ -1,4 +1,12 @@
-import { LocalAudioTrack, RemoteAudioTrack, Room, RoomEvent, Track } from "livekit-client";
+import {
+  ConnectionQuality,
+  ConnectionState,
+  LocalAudioTrack,
+  RemoteAudioTrack,
+  Room,
+  RoomEvent,
+  Track,
+} from "livekit-client";
 import type { Trial } from "@/session/token";
 import { mouthLevel, smoothLevel } from "./mouth";
 import { watchAgent, type AgentGone } from "./agentWatch";
@@ -27,6 +35,7 @@ export type StartFailure =
   | "session_open"
   | "mic_blocked"
   | "packing_up"
+  | "still_packing"
   | "backstage"
   | "network";
 
@@ -127,6 +136,8 @@ export type LessonHandlers = {
   onMicLevel?: (level: number) => void;
   /** Glowy's own state from LiveKit: true while he is thinking (UI6). */
   onThinking?: (thinking: boolean) => void;
+  /** The signal went away or came back while the show is still on. */
+  onSignal?: (ok: boolean) => void;
   /** The connection dropped by itself (not because she or the show ended it). */
   onDisconnected: () => void;
   /** Glowy never joined, or left mid-show. */
@@ -214,6 +225,25 @@ export async function connectLesson(
     if (!stopped) handlers.onDisconnected();
   });
 
+  // LiveKit takes a while to notice a dead line, so the browser's own "offline" counts too.
+  let signalOk = true;
+  const checkSignal = () => {
+    const ok =
+      navigator.onLine &&
+      room.state === ConnectionState.Connected &&
+      room.localParticipant.connectionQuality !== ConnectionQuality.Lost;
+    if (stopped || ok === signalOk) return;
+    signalOk = ok;
+    handlers.onSignal?.(ok);
+  };
+  const watchSignal = () => {
+    room.on(RoomEvent.ConnectionStateChanged, checkSignal);
+    room.on(RoomEvent.ConnectionQualityChanged, checkSignal);
+    window.addEventListener("offline", checkSignal);
+    window.addEventListener("online", checkSignal);
+    checkSignal();
+  };
+
   // If the browser still holds the sound back, her next tap lets it through.
   const unblockSound = () => {
     if (audioContext.state !== "running") void audioContext.resume().catch(() => undefined);
@@ -226,6 +256,8 @@ export async function connectLesson(
     stopped = true;
     clearTimeout(joinTimer);
     document.removeEventListener("click", unblockSound);
+    window.removeEventListener("offline", checkSignal);
+    window.removeEventListener("online", checkSignal);
     watch.stop();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(micFrame);
@@ -245,6 +277,7 @@ export async function connectLesson(
   try {
     await Promise.race([join(), tooSlow]);
     clearTimeout(joinTimer);
+    watchSignal();
     // Not waited for: blocked sound must not keep her on the start screen.
     void room.startAudio().catch(() => undefined);
   } catch (error) {

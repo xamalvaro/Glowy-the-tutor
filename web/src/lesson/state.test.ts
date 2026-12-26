@@ -40,10 +40,17 @@ describe("lessonReducer", () => {
 
   it("lights one stick per right answer, never more than the crowd", () => {
     expect(litSticks(3, 8)).toBe(3);
-    expect(litSticks(9, 5)).toBe(5);
+    expect(litSticks(12, 12)).toBe(10);
     expect(litSticks(0, 0)).toBe(0);
     expect(crowdSize(0)).toBe(8);
+    expect(crowdSize(1)).toBe(8); // fans don't leave when the first answer comes in
     expect(crowdSize(20)).toBe(10);
+  });
+
+  it("follows Glowy when he teaches another subject than her ticket said", () => {
+    expect(start.night).toBeNull();
+    const s = lessonReducer(start, { type: "agent", message: { type: "night", subject: "math" } });
+    expect(s.night).toBe("math");
   });
 });
 
@@ -67,7 +74,17 @@ describe("status bar words", () => {
   it("does not show 0 of 8 before the first lightstick", () => {
     expect(sticksLine(0, 8)).toBe("Get one right to light a Glowstick");
     expect(sticksLine(0, 10, false)).not.toContain("right");
-    expect(sticksLine(3, 8)).toBe("3 of 8 Glowsticks lit");
+  });
+  it("counts what she lit in a lesson, never out of a total", () => {
+    expect(sticksLine(1, 8)).toBe("1 Glowstick lit");
+    expect(sticksLine(3, 8)).toBe("3 Glowsticks lit");
+    expect(sticksLine(10, 10)).toBe("Every Glowstick is lit!");
+    expect(sticksLine(3, 10, false)).toBe("3 of 10 Glowsticks lit"); // the sound check: how far along
+  });
+  it("says the signal is lost instead of your turn, but a pause wins", () => {
+    expect(statusWords(false, false, false, false, true)).toMatch(/^Lost the signal/);
+    expect(statusWords(false, false, true, false, true)).toMatch(/^Lost the signal/);
+    expect(statusWords(true, false, false, false, true)).toBe("Paused");
   });
 });
 

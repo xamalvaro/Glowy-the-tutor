@@ -11,6 +11,14 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-26: Blind test, and the fixes from it (Alvaro: test it as people who have never seen it)
+- Report: https://claude.ai/artifact/9jk1UEFbH1y34QFryeHpJK. Five fresh testers on a practice copy (new learner, guardian, back after weeks, in a hurry, a bad day), then the worst problems again by script.
+- Sheet: a dropped lesson keeps its turn, `getPlan` takes the subject on her ticket and adds recent scores, the weekly email says when a skill gets harder, Start here explains the Plan row.
+- Website: plain Glowstick counts, "Lost the signal", "Today's show is done!", packing up starts by itself, no false "another tab", the "+?" hop ends in the air, numbers never overlap.
+- Glowy: every right answer lights a Glowstick, he closes the show after his goodbye, teaches the subject on her ticket or tells the screen, knows how long it has been, says the word she missed.
+- Not run: real voices, the real model, Safari, a real phone.
+- Merge danger: two-way door. Any mix of old and new halves works; the full effect needs Launch Glowy and the pasted Sheet script.
+
 ### 2026-12-24: Music on the start and end screens (Alvaro: the site sounds empty)
 - Done: Backstage, a soft piano loop Alvaro picked from three, plays quietly on the start, sound check and happy end screens. It fades out as Glowy joins and stays off for the whole show, while the crisis lines are open, and after a serious moment. A Music switch sits beside Motion and is remembered on that device. On phones the "Tonight" chip breaks onto two lines to make room.
 - Evidence: `music.spec.ts` and two tests in `flow.spec.ts` measure the sound itself; each was seen to fail with its rule broken.
