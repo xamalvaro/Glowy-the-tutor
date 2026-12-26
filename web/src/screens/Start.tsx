@@ -112,8 +112,8 @@ export const FAILURE_TEXT: Record<StartFailure, string> = {
   monthly_cap: "The show is taking a little break this month. Ask Alvaro about it.",
   session_open: "A show is already on in another tab. Close it, wait a minute, and try again.",
   mic_blocked: "Glowy can't hear you yet. Let's turn your microphone on:",
-  packing_up: "Glowy is packing up. Your show starts by itself in a minute.",
-  still_packing: "Glowy is still packing up. Wait a minute, then tap the button again.",
+  packing_up: "Glowy is on his way back to the stage. Your show starts by itself in a minute.",
+  still_packing: "Glowy isn't back on stage yet. Wait a minute, then tap the button again.",
   backstage: "Something's wrong backstage. Alvaro's been told",
   network: "The show can't connect right now. Check the internet and try again.",
 };
@@ -162,14 +162,18 @@ export function StartScreen({
     <main className="show start">
       <Rig />
       <header className="topbar">
-        <span className="chip">Tonight&nbsp;· {plan?.minutesLeft ?? 20}&nbsp;min</span>
+        <span className="chip">
+          {doneToday ? "Done for today" : <>Tonight&nbsp;· {plan?.minutesLeft ?? 20}&nbsp;min</>}
+        </span>
         <MotionSwitch />
         <MusicSwitch />
         <HelpButton />
       </header>
       <section className="marquee led" aria-label="Show name">
         <div className="marquee-title">GLOW UP TOUR</div>
-        <div className="marquee-sub">{planLoading ? "\u00a0" : info.night}</div>
+        <div className="marquee-sub">
+          {planLoading ? "\u00a0" : doneToday ? "See you next time" : info.night}
+        </div>
       </section>
       <section className="startstage">
         <StageSet night={planLoading ? undefined : subject} />

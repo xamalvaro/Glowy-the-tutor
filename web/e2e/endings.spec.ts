@@ -27,6 +27,8 @@ test("the ticket after a finished show says today is done, and packing up is not
   await page.goto("/preview?screen=start-done");
   await expect(page.getByRole("heading", { name: "Today's show is done!" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Do another show" })).toBeEnabled();
+  await expect(page.getByText("Done for today")).toBeVisible();
+  await expect(page.getByText(/20.min|Math night/)).toHaveCount(0); // nothing left to do
   await page.goto("/preview?screen=start-packing");
   await expect(page.getByText("Your show starts by itself")).toHaveCSS("color", "rgb(34, 20, 28)");
 });

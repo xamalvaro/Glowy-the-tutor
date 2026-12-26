@@ -10,6 +10,7 @@ from typing import Any, Final, Literal
 from glowy_agent import messages
 from glowy_agent.engagement import EngagementTracker
 from glowy_agent.privacy import clean_free_text
+from glowy_agent.prompt import format_plan
 from glowy_agent.sheet import SheetClient
 
 log = logging.getLogger("glowy.tools")
@@ -39,16 +40,6 @@ URGENT_HELP: Final = (
     "threatening her, Childhelp at 1-800-422-4453."
 )
 FALLBACK_FLAG: Final = "Glowy raised a safety worry during the lesson. Please check in with her."
-
-
-@dataclass
-class Win:
-    """The best result so far, for the end screen's one specific win."""
-
-    skill_id: str
-    right: int
-    total: int
-    skill_name: str = ""  # from the plan; empty when the skill isn't the plan's
 
 
 @dataclass(frozen=True)
@@ -83,13 +74,15 @@ class Toolbox:
     sheet: SheetClient
     publisher: messages.Publisher
     minutes_used: Callable[[], int]
-    results: list[Win] = field(default_factory=list)
+    last_scored_skill: str = ""
     flagged: bool = False
     unsent_flags: list[tuple[str, str]] = field(default_factory=list)  # (severity, summary)
     focus_skill_id: str = ""
     focus_skill_name: str = ""
+    off_plan: bool = False  # she chose a subject with no plan: lights, but nothing to save
     session_id: str = ""  # makes each logResult's resultId, so a retried call can't count twice
     attempts: list[Attempt] = field(default_factory=list)
+    right: int = 0  # right answers this session: one Glowstick each
     engagement: EngagementTracker = field(default_factory=lambda: EngagementTracker(time.monotonic))
     _result_count: int = 0
 
@@ -113,6 +106,10 @@ class Toolbox:
             skill = skill_id.strip()[:40]
             if not skill.startswith(("R-", "M-")):
                 skill = self.focus_skill_id
+            if self.off_plan and not skill:
+                if correct:
+                    await self._light(self.right + 1)
+                return "Noted."
             self.attempts.append(
                 Attempt(
                     skill_id=skill,
@@ -125,10 +122,36 @@ class Toolbox:
                     latency_sec=self.engagement.take_answer_time(),
                 )
             )
+            if correct:
+                await self._light(self.right + 1)
             return "Noted."
         except Exception as exc:  # measuring must never interrupt the talk
             log.warning("attempt not recorded: %s", type(exc).__name__)
             return "Not noted; carry on with the lesson."
+
+    async def _light(self, right: int) -> None:
+        """Light her Glowsticks: one per right answer, and never fewer than before."""
+        self.right = max(self.right, right)
+        await self.publisher.send(messages.progress(self.right, self.right))
+
+    async def change_subject(self, subject: str) -> str:
+        """She asked for the other subject: the screen follows, and so does what gets saved."""
+        if subject not in messages.OUTFIT_FOR:
+            return "Not changed: subject must be reading or math."
+        await self.publisher.send(messages.night(subject))
+        if not self.flagged:
+            await self.publisher.send(messages.outfit(messages.OUTFIT_FOR[subject]))
+        plan = await self.sheet.get_plan(subject)
+        planned = plan is not None and plan.subject == subject and bool(plan.focus_skill_id)
+        self.off_plan = not planned
+        self.focus_skill_id = plan.focus_skill_id if plan and planned else ""
+        self.focus_skill_name = plan.focus_skill_name if plan and planned else ""
+        if planned:
+            return f"Her screen says {subject} now. Her plan for it:\n{format_plan(plan)}"
+        return (
+            f"Her screen says {subject} now. There is no plan for it tonight, so keep to things "
+            "she likely knows. Still call log_attempt, but don't call log_result."
+        )
 
     async def note_moment(self, kind: str) -> str:
         """Count a moment (off_topic, frustrated, tired, breakthrough). Never raises."""
@@ -167,9 +190,8 @@ class Toolbox:
         if self.session_id:
             self._result_count += 1
             fields["resultId"] = f"{self.session_id}-r{self._result_count}"
-        name = self.focus_skill_name if skill_id == self.focus_skill_id else ""
-        self.results.append(Win(skill_id, items_right, items_total, name))
-        await self.publisher.send(messages.progress(items_right, items_total))
+        self.last_scored_skill = skill_id
+        await self._light(items_right)  # in case some of these were never noted one by one
         if items_right / items_total >= ENCORE_AT and not self.flagged:
             await self.publisher.send(messages.outfit("encore"))
         saved = await self.sheet.call("logResult", **fields)
@@ -254,6 +276,10 @@ MAX_LINE_SPAN: Final = 200
 MAX_LINE_NUMBER: Final = 1000
 
 
+def _letters(text: str) -> str:
+    return "".join(c for c in text.casefold() if c.isalnum())
+
+
 def build_card(
     kind: str,
     text: str,
@@ -280,6 +306,10 @@ def build_card(
             raise CardRefused(f"a word card needs 1 to {MAX_SOUNDS} sounds, not {len(parts)}")
         if any(len(part) > MAX_SOUND_CHARS for part in parts):
             raise CardRefused(f"each sound can be at most {MAX_SOUND_CHARS} characters")
+        if _letters("".join(parts)) != _letters(text):
+            raise CardRefused(
+                "the sounds must be the word's own letters in order, like st, a, ge for stage"
+            )
         return {"kind": "word", "text": text, "sounds": parts, "lit": max(0, min(lit, len(parts)))}
     if kind == "sentence":
         if not text:

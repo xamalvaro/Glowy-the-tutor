@@ -160,6 +160,18 @@ test("a row the guardian types after the check wins, and stops the turns", () =>
   assert.equal(post({ action: "getPlan" }).plan.focusSkillId, "M-times");
 });
 
+test("a typed row with no date stays until the guardian changes it, and the weekly email names it", () => {
+  const { post, sheets } = book();
+  post(settle("R-cvc", "R-cvc"));
+  post(settle("M-add-20", "M-add-20"));
+  sheets.Plan.data.push(["", "M-add-10", "repeat", "only subtraction", "", "", ""]);
+  post(lesson("a", "M-add-20", false)); // one that began before the new row, and went badly
+  assert.equal(post({ action: "getPlan" }).plan.focusSkillId, "M-add-10");
+  const rows = (tab) => sheets[tab].data.slice(1);
+  const raw = { attempts: [], sessions: [], results: [], plans: rows("Plan"), skills: rows("Skills"), usage: [], flags: [], profile: [] };
+  assert.match(lib.buildDigest(raw, "2026-12-27", {}).text, /Next week: .*within 10 \(repeat, only subtraction\)/);
+});
+
 test("the ladder keeps its teaching order next to the starter skills, whatever order the rows are in", () => {
   const rows = STARTER.concat(lib.missingSkillRows(STARTER));
   const inOrder = (prefix) => rows.filter((r) => r[0].startsWith(prefix)).sort((a, b) => a[2] - b[2]).map((r) => r[0]);

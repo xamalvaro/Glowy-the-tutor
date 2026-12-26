@@ -265,6 +265,12 @@ class PlacementRun:
             if self._subject == "reading" and self.answered < 3
             else ""
         )
+        if self._part.skill_id == "R-sounds":
+            choices = str(question.card["text"]).replace("\n", ", ")
+            how += (
+                f" Her choices: {choices}. If she names a letter instead of its number, that's "
+                "an answer too: check it with 'Number two?', so she only has to say yes."
+            )
         ask = f'Ask it in these words: "{question.say}"'
         return f"Question {self._number} is on her screen. {ask}{how}"
 
@@ -350,7 +356,7 @@ class PlacementRun:
     def win(self) -> str:
         """The line on the end screen."""
         if self.sheet is None:
-            return "That was a trial run, so nothing was saved."
+            return "That was a trial run, so nothing was saved to her lessons."
         if self.done:
             return "Sound check done! Now Glowy knows just where to start."
         if self.answered:
@@ -374,8 +380,9 @@ class PlacementRun:
         if self.done:
             return (
                 "The sound check is finished. Thank her, name one true thing about how she did it "
-                "(like taking her time or sticking with it), and say the first real show is next "
-                "time. Two short sentences. No scores, and don't say what was right or wrong."
+                "(like taking her time or sticking with it), and say her first real show is ready "
+                "whenever she is. Two short sentences. No scores, and don't say what was right or "
+                "wrong."
             )
         return (
             "Say a short, kind goodbye. Tell her you'll pick up the sound check from here next "

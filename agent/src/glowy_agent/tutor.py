@@ -183,6 +183,7 @@ class LetterTrialAgent(SoundVoice):
 class GlowyAgent(SoundVoice):
     """Glowy in a lesson."""
 
+    on_over: Callable[[], None] = staticmethod(lambda: None)
     check_letters = False  # on once the guardian has tested it: setting LETTER_CHECK
 
     @function_tool
@@ -249,13 +250,40 @@ class GlowyAgent(SoundVoice):
         question: str = "",
         groups: int | None = None,
         each: int | None = None,
+        working: bool = True,
     ) -> str:
         """Show a screen card. kind is word (text, sounds, lit), sentence (text),
-        numberLine (from_number, to_number, start, hops, question) or groups
-        (groups, each, question)."""
+        numberLine (from_number, to_number, start, hops, question, working) or groups
+        (groups, each, question). working is false once she has finished the number line."""
         return await self._box.show_on_screen(
-            kind, text, sounds, lit, from_number, to_number, start, hops, question, groups, each
+            kind,
+            text,
+            sounds,
+            lit,
+            from_number,
+            to_number,
+            start,
+            hops,
+            question,
+            groups,
+            each,
+            working,
         )
+
+    @function_tool
+    async def change_subject(self, context: RunContext[None], subject: str) -> str:
+        """She asked to do the other subject tonight. subject is reading or math. Her screen
+        changes to it, and you get her plan for it."""
+        return await self._box.change_subject(subject)
+
+    @function_tool
+    async def end_show(self, context: RunContext[None]) -> str | None:
+        """She is done for tonight. Say nothing with it: the goodbye comes by itself, and then the
+        show closes."""
+        if self._box.flagged:
+            return "The show stays open after a safety worry. Stay with her; she can tap End."
+        self.on_over()
+        return None  # nothing more from him: the goodbye is next
 
 
 class PlacementAgent(GlowyVoice):
@@ -354,12 +382,12 @@ class BrowserControls:
 
 
 def best_win(box: Toolbox) -> str:
-    if not box.results:
+    """The same count as her lit Glowsticks, so the end screen can't seem to disagree with it."""
+    if not box.right:
         return "You showed up and put in the work today."
-    best = max(box.results, key=lambda r: r.right / r.total)
-    # The skill's name from the plan, never its id ("M-add-20"). A review skill has no name.
-    what = best.skill_name or "your quick check"
-    return f"You got {best.right} of {best.total} on {what}."
+    # The skill's name from the plan, never its id ("M-add-20").
+    skill = f" You worked on: {box.focus_skill_name}." if box.focus_skill_name else ""
+    return f"You got {box.right} right in this show!{skill}"
 
 
 class NotALesson(Protocol):
@@ -402,6 +430,12 @@ def parse_mode(raw: str) -> str:
     return mode if mode in ("sound_check", "sound_check_trial", "letter_trial") else "lesson"
 
 
+def subject_change(plan: Plan | None, ticket: str) -> str:
+    """The plan's subject when it isn't the one on her ticket, else empty."""
+    subject = plan.subject if plan and plan.focus_skill_id else ""
+    return subject if subject in messages.OUTFIT_FOR and subject != ticket else ""
+
+
 async def open_placement(
     mode: str, sheet: SheetClient, publisher: messages.Publisher, session_id: str
 ) -> PlacementRun | None:
@@ -436,7 +470,7 @@ async def entrypoint(ctx: JobContext) -> None:
     publisher = messages.RoomPublisher(ctx.room.local_participant)
     sheet = SheetClient(os.environ["SHEET_URL"], os.environ["SHEET_SECRET"])
     plan, usage, profile, placement = await asyncio.gather(
-        sheet.get_plan(),
+        sheet.get_plan(subject),
         sheet.get_usage(),
         sheet.get_profile(),
         open_placement(parse_mode(participant.metadata), sheet, publisher, session_id),
@@ -540,6 +574,7 @@ async def entrypoint(ctx: JobContext) -> None:
     ctx.room.on("data_received", _on_data)
 
     agent: GlowyVoice
+    changed_to = ""
     trial: LetterTrial | None = None
     testing: asyncio.Task[None] | None = None
     if parse_mode(participant.metadata) == "letter_trial":
@@ -556,11 +591,15 @@ async def entrypoint(ctx: JobContext) -> None:
         agent = listener
     elif placement is not None:
         placement.on_over = lambda: finish("done")
-        agent = PlacementAgent(load_placement_prompt(), box, publisher, placement)
+        prompt = load_placement_prompt(trial=placement.sheet is None)
+        agent = PlacementAgent(prompt, box, publisher, placement)
         greeting, goodbye = placement.greeting(), placement.goodbye
     else:
-        agent = GlowyAgent(load_prompt(plan, profile, subject=subject), box, publisher)
-        agent.check_letters = os.environ.get("LETTER_CHECK") == "on"
+        lesson = GlowyAgent(load_prompt(plan, profile, subject=subject), box, publisher)
+        lesson.on_over = lambda: finish("done")
+        lesson.check_letters = os.environ.get("LETTER_CHECK") == "on"
+        agent = lesson
+        changed_to = subject_change(plan, subject)
         greeting = "Greet her warmly and say today's plan in one sentence."
 
         def goodbye() -> str:
@@ -570,6 +609,9 @@ async def entrypoint(ctx: JobContext) -> None:
 
     try:
         await session.start(agent=agent, room=ctx.room)
+        if changed_to:
+            await publisher.send(messages.night(changed_to))
+            outfit = messages.OUTFIT_FOR[changed_to]
         await publisher.send(messages.outfit(outfit))  # type: ignore[arg-type]
         if trial is not None:
             testing = asyncio.create_task(trial.run())
@@ -681,11 +723,14 @@ async def _wrap_up(
 
 
 def session_skill_id(box: Toolbox, plan: Plan | None) -> str:
-    """The session's skill: the plan's focus skill, else the last one she was scored on."""
+    """The session's skill: the focus skill (of the subject she changed to, if she did), else the
+    plan's, else the last one she was scored on."""
+    if box.focus_skill_id:
+        return box.focus_skill_id
     if plan is not None and plan.focus_skill_id:
         return plan.focus_skill_id
-    if box.results:
-        return box.results[-1].skill_id
+    if box.last_scored_skill:
+        return box.last_scored_skill
     return next((a.skill_id for a in box.attempts if a.skill_id), "")
 
 

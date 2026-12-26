@@ -12,6 +12,7 @@ from glowy_agent.sounds import is_note
 
 TOPIC: Final = "glowy"
 Outfit = Literal["stage", "lyric", "story", "dance", "producer", "encore"]
+OUTFIT_FOR: Final[dict[str, Outfit]] = {"reading": "lyric", "math": "dance"}
 OUTFITS: Final[tuple[str, ...]] = ("stage", "lyric", "story", "dance", "producer", "encore")
 
 Message = dict[str, Any]
@@ -47,6 +48,11 @@ def heard(text: str) -> Message | None:
 
 def card(card_body: Message) -> Message:
     return {"type": "card", "card": card_body}
+
+
+def night(subject: str) -> Message:
+    """The subject Glowy really teaches, when it isn't the one on her ticket."""
+    return {"type": "night", "subject": subject}
 
 
 def progress(right: int, total: int) -> Message:

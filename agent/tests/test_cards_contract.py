@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(
 _: Any = None
 GOOD: list[tuple[Any, ...]] = [
     ("word", "cat", ["c", "a", "t"], 2, _, _, _, _, "", _, _),
-    ("word", "x" * 400, ["a" * 20] * 20, 99, _, _, _, _, "", _, _),
+    ("word", "a" * 400, ["a" * 20] * 20, 99, _, _, _, _, "", _, _),
     ("sentence", "The cat sat.", _, 0, _, _, _, _, "", _, _),
     ("numberLine", "", _, 0, 0, 20, 8, [2, 10], "8 + 12?", _, _),
     ("numberLine", "", _, 0, -1000, -800, -1000, [200], "?", _, _),
@@ -46,6 +46,7 @@ GOOD: list[tuple[Any, ...]] = [
 BAD: list[tuple[Any, ...]] = [
     ("word", "x", ["a"] * 21, 0, _, _, _, _, "", _, _),
     ("word", "x", ["a" * 21], 0, _, _, _, _, "", _, _),
+    ("word", "stage", ["s", "t", "a_e", "j"], 0, _, _, _, _, "", _, _),
     ("word", "x", [], 0, _, _, _, _, "", _, _),
     ("numberLine", "", _, 0, 0, 10, 8, [5], "?", _, _),
     ("numberLine", "", _, 0, 0, 10, 0, [1] * 21, "?", _, _),
@@ -89,6 +90,12 @@ def _browser_accepts(cards: list[messages.Message]) -> list[bool]:
 def test_every_card_the_agent_builds_passes_the_browsers_zod() -> None:
     cards = [messages.card(build_card(*args)) for args in GOOD]
     assert _browser_accepts(cards) == [True] * len(GOOD)
+
+
+def test_the_other_messages_pass_the_browsers_zod_too() -> None:
+    sent = [messages.night("math"), messages.progress(12, 12), messages.end("done", "Nice.")]
+    assert _browser_accepts(sent) == [True] * len(sent)
+    assert _browser_accepts([messages.night("cooking")]) == [False]
 
 
 def test_a_card_the_browser_would_drop_is_refused_by_the_agent_first() -> None:
