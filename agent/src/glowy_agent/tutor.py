@@ -271,6 +271,12 @@ class GlowyAgent(SoundVoice):
         )
 
     @function_tool
+    async def change_subject(self, context: RunContext[None], subject: str) -> str:
+        """She asked to do the other subject tonight. subject is reading or math. Her screen
+        changes to it, and you get her plan for it."""
+        return await self._box.change_subject(subject)
+
+    @function_tool
     async def end_show(self, context: RunContext[None]) -> str | None:
         """She is done for tonight. Say nothing with it: the goodbye comes by itself, and then the
         show closes."""
@@ -381,7 +387,7 @@ def best_win(box: Toolbox) -> str:
         return "You showed up and put in the work today."
     # The skill's name from the plan, never its id ("M-add-20").
     skill = f" You worked on: {box.focus_skill_name}." if box.focus_skill_name else ""
-    return f"You got {box.right} right tonight!{skill}"
+    return f"You got {box.right} right in this show!{skill}"
 
 
 class NotALesson(Protocol):
@@ -424,13 +430,10 @@ def parse_mode(raw: str) -> str:
     return mode if mode in ("sound_check", "sound_check_trial", "letter_trial") else "lesson"
 
 
-OUTFIT_FOR: dict[str, messages.Outfit] = {"reading": "lyric", "math": "dance"}
-
-
 def subject_change(plan: Plan | None, ticket: str) -> str:
     """The plan's subject when it isn't the one on her ticket, else empty."""
     subject = plan.subject if plan and plan.focus_skill_id else ""
-    return subject if subject in OUTFIT_FOR and subject != ticket else ""
+    return subject if subject in messages.OUTFIT_FOR and subject != ticket else ""
 
 
 async def open_placement(
@@ -607,7 +610,7 @@ async def entrypoint(ctx: JobContext) -> None:
         await session.start(agent=agent, room=ctx.room)
         if changed_to:
             await publisher.send(messages.night(changed_to))
-            outfit = OUTFIT_FOR[changed_to]
+            outfit = messages.OUTFIT_FOR[changed_to]
         await publisher.send(messages.outfit(outfit))  # type: ignore[arg-type]
         if trial is not None:
             testing = asyncio.create_task(trial.run())
@@ -719,7 +722,10 @@ async def _wrap_up(
 
 
 def session_skill_id(box: Toolbox, plan: Plan | None) -> str:
-    """The session's skill: the plan's focus skill, else the last one she was scored on."""
+    """The session's skill: the focus skill (of the subject she changed to, if she did), else the
+    plan's, else the last one she was scored on."""
+    if box.focus_skill_id:
+        return box.focus_skill_id
     if plan is not None and plan.focus_skill_id:
         return plan.focus_skill_id
     if box.last_scored_skill:

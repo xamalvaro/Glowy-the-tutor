@@ -10,6 +10,7 @@ from typing import Any, Final, Literal
 from glowy_agent import messages
 from glowy_agent.engagement import EngagementTracker
 from glowy_agent.privacy import clean_free_text
+from glowy_agent.prompt import format_plan
 from glowy_agent.sheet import SheetClient
 
 log = logging.getLogger("glowy.tools")
@@ -78,6 +79,7 @@ class Toolbox:
     unsent_flags: list[tuple[str, str]] = field(default_factory=list)  # (severity, summary)
     focus_skill_id: str = ""
     focus_skill_name: str = ""
+    off_plan: bool = False  # she chose a subject with no plan: lights, but nothing to save
     session_id: str = ""  # makes each logResult's resultId, so a retried call can't count twice
     attempts: list[Attempt] = field(default_factory=list)
     right: int = 0  # right answers this session: one Glowstick each
@@ -104,6 +106,10 @@ class Toolbox:
             skill = skill_id.strip()[:40]
             if not skill.startswith(("R-", "M-")):
                 skill = self.focus_skill_id
+            if self.off_plan and not skill:
+                if correct:
+                    await self._light(self.right + 1)
+                return "Noted."
             self.attempts.append(
                 Attempt(
                     skill_id=skill,
@@ -127,6 +133,25 @@ class Toolbox:
         """Light her Glowsticks: one per right answer, and never fewer than before."""
         self.right = max(self.right, right)
         await self.publisher.send(messages.progress(self.right, self.right))
+
+    async def change_subject(self, subject: str) -> str:
+        """She asked for the other subject: the screen follows, and so does what gets saved."""
+        if subject not in messages.OUTFIT_FOR:
+            return "Not changed: subject must be reading or math."
+        await self.publisher.send(messages.night(subject))
+        if not self.flagged:
+            await self.publisher.send(messages.outfit(messages.OUTFIT_FOR[subject]))
+        plan = await self.sheet.get_plan(subject)
+        planned = plan is not None and plan.subject == subject and bool(plan.focus_skill_id)
+        self.off_plan = not planned
+        self.focus_skill_id = plan.focus_skill_id if plan and planned else ""
+        self.focus_skill_name = plan.focus_skill_name if plan and planned else ""
+        if planned:
+            return f"Her screen says {subject} now. Her plan for it:\n{format_plan(plan)}"
+        return (
+            f"Her screen says {subject} now. There is no plan for it tonight, so keep to things "
+            "she likely knows. Still call log_attempt, but don't call log_result."
+        )
 
     async def note_moment(self, kind: str) -> str:
         """Count a moment (off_topic, frustrated, tired, breakthrough). Never raises."""
@@ -251,6 +276,10 @@ MAX_LINE_SPAN: Final = 200
 MAX_LINE_NUMBER: Final = 1000
 
 
+def _letters(text: str) -> str:
+    return "".join(c for c in text.casefold() if c.isalnum())
+
+
 def build_card(
     kind: str,
     text: str,
@@ -277,6 +306,10 @@ def build_card(
             raise CardRefused(f"a word card needs 1 to {MAX_SOUNDS} sounds, not {len(parts)}")
         if any(len(part) > MAX_SOUND_CHARS for part in parts):
             raise CardRefused(f"each sound can be at most {MAX_SOUND_CHARS} characters")
+        if _letters("".join(parts)) != _letters(text):
+            raise CardRefused(
+                "the sounds must be the word's own letters in order, like st, a, ge for stage"
+            )
         return {"kind": "word", "text": text, "sounds": parts, "lit": max(0, min(lit, len(parts)))}
     if kind == "sentence":
         if not text:

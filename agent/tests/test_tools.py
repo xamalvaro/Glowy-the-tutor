@@ -146,13 +146,13 @@ def test_every_right_answer_lights_a_glowstick_and_the_win_says_the_same_count()
     assert rec.sent[-1] == messages.progress(3, 3), "a quick check never puts lights out"
     asyncio.run(box.log_result("R-cvc", 5, 8, "", "", "ok"))  # more than were noted one by one
     assert rec.sent[-1] == messages.progress(5, 5)
-    assert best_win(box) == "You got 5 right tonight! You worked on: CVC words."
+    assert best_win(box) == "You got 5 right in this show! You worked on: CVC words."
 
 
 def test_win_never_shows_a_skill_id() -> None:
     box, _, _ = make()  # no plan: no skill name known
     asyncio.run(box.log_result("M-add-20", 7, 8, "", "", "ok"))
-    assert "M-add-20" not in best_win(box) and best_win(box) == "You got 7 right tonight!"
+    assert "M-add-20" not in best_win(box) and best_win(box) == "You got 7 right in this show!"
 
 
 def test_cost_rounds_up_in_integer_cents() -> None:
@@ -254,6 +254,37 @@ def test_profile_and_review_skills_reach_the_prompt() -> None:
     assert "R-short-a, R-blends" in text
     assert "{{" not in text
     assert "Nothing learned yet" in load_prompt(plan, "")
+
+
+def _with_plan(plan: dict[str, Any]) -> tuple[Toolbox, Recorder]:
+    reply = httpx.MockTransport(lambda _: httpx.Response(200, json={"ok": True, "plan": plan}))
+    rec = Recorder()
+    sheet = SheetClient("https://x.test", "s", httpx.AsyncClient(transport=reply))
+    box = Toolbox(sheet=sheet, publisher=rec, minutes_used=lambda: 1)
+    box.focus_skill_id, box.focus_skill_name = "M-add-20", "Add within 20"
+    return box, rec
+
+
+def test_changing_subject_moves_the_screen_and_what_gets_saved() -> None:
+    reading = {"subject": "reading", "focusSkillId": "R-cvc", "focusSkillName": "CVC words"}
+    box, rec = _with_plan(reading)
+    assert "CVC words" in asyncio.run(box.change_subject("reading"))
+    assert rec.sent == [messages.night("reading"), messages.outfit("lyric")]
+    asyncio.run(box.log_attempt("cat", True, True, 0, "none", ""))
+    assert box.attempts[0].skill_id == "R-cvc"
+    assert best_win(box) == "You got 1 right in this show! You worked on: CVC words."
+    math = Plan(focus_skill_id="M-add-20")
+    assert tutor.session_skill_id(box, math) == "R-cvc"
+    assert "Not changed" in asyncio.run(box.change_subject("singing"))
+
+
+def test_a_subject_with_no_plan_lights_up_but_is_never_saved_as_another_skill() -> None:
+    math = {"subject": "math", "focusSkillId": "M-add-20", "focusSkillName": "Add within 20"}
+    box, rec = _with_plan(math)  # the guardian's own row: there is only math
+    assert "no plan for it" in asyncio.run(box.change_subject("reading"))
+    asyncio.run(box.log_attempt("cat", True, True, 0, "none", ""))
+    assert rec.sent[-1] == messages.progress(1, 1) and box.attempts == []
+    assert best_win(box) == "You got 1 right in this show!"
 
 
 def test_a_long_break_and_recent_scores_reach_the_prompt() -> None:
@@ -359,6 +390,8 @@ def test_cards_over_the_contract_limits_are_refused_with_a_reason() -> None:
     assert "Not shown" in _card("word", text="x", sounds=["a" * 21])
     assert "Not shown" in _card("word", text="x", sounds=[])
     assert "Not shown" in _card("poem", text="x")
+    assert "own letters" in _card("word", text="stage", sounds=["s", "t", "a_e", "j"])
+    assert _card("word", text="Let's", sounds=["l", "e", "t", "s"]) == "Shown on screen."
     assert _card("word", text="cat", sounds=["c", "a", "t"], lit=9) == "Shown on screen."
 
 

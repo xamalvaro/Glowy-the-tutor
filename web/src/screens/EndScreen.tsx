@@ -119,7 +119,7 @@ export function EndScreen({
       )}
       <div className="controls center">
         <button type="button" className="btn go" onClick={onDone}>
-          {t.button}
+          {soundCheck && !gentle ? "Back to the start" : t.button}
         </button>
       </div>
     </main>

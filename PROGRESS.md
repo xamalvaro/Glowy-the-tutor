@@ -16,6 +16,7 @@
 - Sheet: a dropped lesson keeps its turn, `getPlan` takes the subject on her ticket and adds recent scores, the weekly email says when a skill gets harder, Start here explains the Plan row.
 - Website: plain Glowstick counts, "Lost the signal", "Today's show is done!", packing up starts by itself, no false "another tab", the "+?" hop ends in the air, numbers never overlap.
 - Glowy: every right answer lights a Glowstick, he closes the show after his goodbye, teaches the subject on her ticket or tells the screen, knows how long it has been, says the word she missed.
+- After the second blind test: she can ask for the other subject and the screen, the plan and what gets saved follow; a word card must spell its word; the sound check takes a letter as an answer.
 - Not run: real voices, the real model, Safari, a real phone.
 - Merge danger: two-way door. Any mix of old and new halves works; the full effect needs Launch Glowy and the pasted Sheet script.
 

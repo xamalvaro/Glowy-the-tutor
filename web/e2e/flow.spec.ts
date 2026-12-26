@@ -499,8 +499,12 @@ test("first visit: the site opens on the sound check, and it is gone once Glowy 
   await expect(page.getByText("chip")).toBeVisible();
 
   await sheet({ placement: { ...SETTLED, guardianEmail: GUARDIAN } });
+  await glowy.say({ type: "progress", right: 6, total: 10 });
   await glowy.say({ type: "end", reason: "done", win: "Sound check done!" });
-  await page.getByRole("button", { name: "See you tomorrow" }).click();
+  await expect(page.getByText("Sound check done!")).toBeVisible();
+  await expect(page.getByText(/Glowsticks? (is )?lit/)).toHaveCount(0); // it can't look like a score
+  await page.getByRole("button", { name: "Back to the start" }).click();
+  await expect(page.getByRole("heading", { name: "Ready for tonight's show?" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start the show" })).toBeEnabled();
   await expect(page.getByText("CVC words", { exact: true })).toBeVisible();
   await glowy.close();

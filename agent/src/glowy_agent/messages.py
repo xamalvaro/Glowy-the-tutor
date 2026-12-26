@@ -12,6 +12,7 @@ from glowy_agent.sounds import is_note
 
 TOPIC: Final = "glowy"
 Outfit = Literal["stage", "lyric", "story", "dance", "producer", "encore"]
+OUTFIT_FOR: Final[dict[str, Outfit]] = {"reading": "lyric", "math": "dance"}
 OUTFITS: Final[tuple[str, ...]] = ("stage", "lyric", "story", "dance", "producer", "encore")
 
 Message = dict[str, Any]
