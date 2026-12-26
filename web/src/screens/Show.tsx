@@ -135,7 +135,7 @@ export function Show() {
       };
       clearTimeout(retryTimer.current);
       setBusy(true);
-      setFailure(null);
+      if (attempt === 0) setFailure(null); // a retry keeps "packing up" on the screen
       // Ask for the mic first: if she says no, nothing is booked or joined (QA1).
       const mic = await askForMic();
       if (!mic) return giveUp("mic_blocked");
@@ -157,6 +157,7 @@ export function Show() {
         }
         return giveUp(reason);
       }
+      setFailure(null);
       try {
         finished.current = false;
         droppedAt.current = -Infinity;
