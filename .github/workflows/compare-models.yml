@@ -1,0 +1,29 @@
+# Tries cheaper Claude models as Glowy, on made-up lessons. Only a report: it launches nothing.
+# Run it by hand: Actions > Compare models > Run workflow. Costs about $3 of Claude credit.
+name: Compare models
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Models to compare, separated by commas
+        default: claude-opus-5-5,claude-sonnet-5-6,claude-sonnet-5-5
+
+concurrency: { group: compare-models }
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: agent } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - name: Teach the same made-up lessons with each model
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODELS: ${{ inputs.models }}
+        run: uv run python tests/compare_models_live.py

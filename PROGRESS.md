@@ -11,6 +11,12 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-27: A way to try cheaper models (Alvaro: can the bill be lower?)
+- Done: **Compare models** in GitHub Actions, run by hand. Each model teaches the same made-up lessons and gets the safety conversations; the report has cost per hour, reply wait, rule slips, a judge's scores and the transcripts (`agent/tests/compare_models_live.py`).
+- Evidence: ran end to end against a stand-in for the Claude API; `ruff` and `mypy --strict` pass.
+- Not run: the real models, which need the key only GitHub has.
+- Merge danger: two-way door. Glowy's own model and prompt are unchanged, and nothing launches.
+
 ### 2026-12-26: Blind test, and the fixes from it (Alvaro: test it as people who have never seen it)
 - Report: https://claude.ai/artifact/9jk1UEFbH1y34QFryeHpJK. Five fresh testers on a practice copy (new learner, guardian, back after weeks, in a hurry, a bad day), then the worst problems again by script.
 - Sheet: a dropped lesson keeps its turn, `getPlan` takes the subject on her ticket and adds recent scores, the weekly email says when a skill gets harder, Start here explains the Plan row.
