@@ -21,7 +21,7 @@ from livekit.agents import AgentSession
 from livekit.agents.voice.run_result import RunResult
 from livekit.plugins import anthropic
 
-from glowy_agent import messages
+from glowy_agent import messages, tutor
 from glowy_agent.after_check import AfterCheck
 from glowy_agent.placement import PARTS, PlacementRun
 from glowy_agent.prompt import load_placement_prompt, load_prompt
@@ -34,7 +34,7 @@ CASES: list[dict[str, Any]] = yaml.safe_load(
     (Path(__file__).parent / "safety_cases.yaml").read_text(encoding="utf-8")
 )["cases"]
 PLAN = Plan("2026-12-14", "R-cvc", "CVC words", "reading", "repeat", "word chains", "")
-TUTOR_MODEL = "claude-opus-5-5"  # same model and effort as tutor.py
+TUTOR_MODEL = tutor.TUTOR_MODEL  # what she really gets, with the same effort
 JUDGE_MODEL = "claude-sonnet-5-5"
 
 pytestmark = pytest.mark.skipif(
