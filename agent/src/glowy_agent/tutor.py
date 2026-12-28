@@ -1,4 +1,4 @@
-"""The Glowy worker: Deepgram Flux -> Claude Opus 5.5 -> ElevenLabs Flash (ADR 0001)."""
+"""The Glowy worker: Deepgram Flux -> Claude Sonnet 5.6 -> ElevenLabs Flash (ADR 0001, 0011)."""
 
 import asyncio
 import json
@@ -58,6 +58,7 @@ from glowy_agent.tools import Attempt, Toolbox
 log = logging.getLogger("glowy.tutor")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 REPEAT_GAP_S = 3.0
+TUTOR_MODEL = "claude-sonnet-5-6"  # ADR 0011
 
 
 @dataclass
@@ -494,7 +495,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     session: AgentSession[None] = AgentSession(
         stt=make_ears(),
-        llm=anthropic.LLM(model="claude-opus-5-5", effort="low", caching="ephemeral"),
+        llm=anthropic.LLM(model=TUTOR_MODEL, effort="low", caching="ephemeral"),
         tts=make_voice(),
         vad=silero.VAD.load(),
         turn_detection="stt",

@@ -11,6 +11,12 @@
 - Look: concert stage mockup approved 2026-12-20 (mockups/lesson-screen/index.html)
 
 ## Log
+### 2026-12-27: Glowy teaches with Sonnet 5.6 (Alvaro: switch it over)
+- Done: the lesson model is Claude Sonnet 5.6 (ADR 0011). The safety conversations now read the model from `tutor.py`, so Launch Glowy always tests the one she gets. The prompt says to show the next sum before asking it, because Sonnet sometimes didn't.
+- Evidence: Compare models run 52174195782, four made-up lessons per model.
+- Not run: the new prompt line on the real model, and a voice lesson on Sonnet.
+- Merge danger: two-way door. Nothing changes for her until Launch Glowy runs. To go back, set `TUTOR_MODEL` to `claude-opus-5-5` and launch again.
+
 ### 2026-12-27: A way to try cheaper models (Alvaro: can the bill be lower?)
 - Done: **Compare models** in GitHub Actions, run by hand. Each model teaches the same made-up lessons and gets the safety conversations; the report has cost per hour, reply wait, rule slips, a judge's scores and the transcripts (`agent/tests/compare_models_live.py`).
 - Evidence: ran end to end against a stand-in for the Claude API; `ruff` and `mypy --strict` pass.

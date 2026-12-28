@@ -23,7 +23,7 @@ web/            Next.js on Vercel. Sign-in, start screen, lesson screen.
   app/api/session Checks allowlist + limits, mints the LiveKit token.
 agent/          Python LiveKit Agents worker on LiveKit Cloud.
   prompts/tutor.md  The system prompt (from the design doc, plus face tags and show_on_screen).
-  tutor.py          Pipeline: Deepgram Flux -> Claude Opus 5.5 -> ElevenLabs Flash.
+  tutor.py          Pipeline: Deepgram Flux -> Claude Sonnet 5.6 -> ElevenLabs Flash.
   tools.py          log_result, flag_for_alvaro, show_on_screen.
   limits.py         Session limit, warning, silence hang-up (fake-clock tested).
   after_check.py    Haiku 5.5 transcript check.
